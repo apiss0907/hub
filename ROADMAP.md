@@ -12,17 +12,19 @@ Pelaku: [Lu] = Hafidz, [Gw] = Claude, [AG] = Antigravity.
 ## Tahap 1 — Beresin yang setengah jadi
 - [x] Gaya desain hub dipilih: Buku Taipei + gaya-desainku (krem, Fraunces + Plus Jakarta Sans, sticker press, bar mengambang)
 - [x] Desain hub Fase A–D + jawaban pertanyaan selesai [AG]
+- [x] Dashboard lama sudah pakai gaya krem-espresso + daftar bisa di-scroll (sesi lain, 5 Des)
+- [x] AI Study: mode tulis tangan, Course opsional, Director lebih mandiri (asumsi), tombol file, halaman instan; 57 tes lolos; cadangan privat sinkron (5 Des)
 - [ ] AI Study: cek Apps Script → Executions (run menganggur harus instan) [Lu]
 - [ ] AI Study: pasang website di HP (Settings → Copy phone setup link → Add to Home Screen) [Lu]
-- [ ] AI Study: coba 1 tugas beneran (HW berikutnya) [Lu]
+- [ ] AI Study: coba 1 tugas beneran (HW berikutnya) [Lu] — sedang diuji 5 Des
 - [ ] Lentera: tetapkan kriteria "selesai" (usul: 5 video berturut-turut lolos QC tanpa revisi manual → buat channel Rajar & mulai upload) [Lu]
 
 ## Tahap 2 — Hub v0 (cangkang beneran) [Gw]
-- [ ] Gabung branch desain-hub ke main, review kode Antigravity
-- [ ] Amankan semua teks dari data (escape ${t.title}, ${t.label}, ${t.sub}, dll.)
-- [ ] Kunci asli: WebAuthn (sidik jari HP / Windows Hello) + cadangan PIN 6 digit yang disimpan sebagai hash, bukan teks biasa
-- [ ] Setting koneksi tersimpan (URL /exec + token per sistem) dan bisa dipakai bersama aplikasi lain di apiss0907.github.io
-- [ ] Jadikan PWA: manifest, service worker, ikon, bisa dibuka offline
+- [x] Gabung branch desain-hub ke main, review kode Antigravity
+- [x] Amankan semua teks dari data (escape ${t.title}, ${t.label}, ${t.sub}, dll.)
+- [x] Kunci asli: WebAuthn (sidik jari HP / Windows Hello) + cadangan PIN 6 digit yang disimpan sebagai hash, bukan teks biasa
+- [x] Setting koneksi tersimpan (URL /exec + token per sistem) dan bisa dipakai bersama aplikasi lain di apiss0907.github.io
+- [x] Jadikan PWA: manifest, service worker, ikon, bisa dibuka offline
 - [ ] Buat repo publik apiss0907/hub + GitHub Pages (tanpa rahasia), tes di HP [Lu pasang di HP]
 
 ## Tahap 3 — Fondasi API bersama (dipakai hub DAN router LINE) [Gw]
@@ -65,6 +67,5 @@ Pelaku: [Lu] = Hafidz, [Gw] = Claude, [AG] = Antigravity.
 - [ ] Penuhi kriteria "selesai" → buat channel Rajar (email terpisah) → mulai upload YouTube/TikTok [Lu]
 
 ## Ditunda (dicatat saja)
-- Restyle dashboard lama ke gaya krem — tidak perlu dulu, karena hub adalah aplikasi terpisah yang jadi tampilan harian; dashboard tetap jalan apa adanya
 - Redesign kantor Lentera 2D/3D
 - Tokoh versi remaja (draf di desain_draft/)
