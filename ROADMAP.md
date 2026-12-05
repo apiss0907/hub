@@ -12,7 +12,6 @@ Pelaku: [Lu] = Hafidz, [Gw] = Claude, [AG] = Antigravity.
 ## Tahap 1 — Beresin yang setengah jadi
 - [x] Gaya desain hub dipilih: Buku Taipei + gaya-desainku (krem, Fraunces + Plus Jakarta Sans, sticker press, bar mengambang)
 - [x] Desain hub Fase A–D + jawaban pertanyaan selesai [AG]
-- [ ] Push gaya krem ke dashboard (draf sudah ada, tinggal disetujui) [Lu setuju → Gw push]
 - [ ] AI Study: cek Apps Script → Executions (run menganggur harus instan) [Lu]
 - [ ] AI Study: pasang website di HP (Settings → Copy phone setup link → Add to Home Screen) [Lu]
 - [ ] AI Study: coba 1 tugas beneran (HW berikutnya) [Lu]
@@ -66,5 +65,6 @@ Pelaku: [Lu] = Hafidz, [Gw] = Claude, [AG] = Antigravity.
 - [ ] Penuhi kriteria "selesai" → buat channel Rajar (email terpisah) → mulai upload YouTube/TikTok [Lu]
 
 ## Ditunda (dicatat saja)
+- Restyle dashboard lama ke gaya krem — tidak perlu dulu, karena hub adalah aplikasi terpisah yang jadi tampilan harian; dashboard tetap jalan apa adanya
 - Redesign kantor Lentera 2D/3D
 - Tokoh versi remaja (draf di desain_draft/)
