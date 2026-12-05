@@ -1,0 +1,197 @@
+{
+  "today": {
+    "date": "Sabtu, 5 Des 2026",
+    "classes": [
+      {
+        "time": "09:10",
+        "course": "Basic Electricity",
+        "room": "EE-204"
+      },
+      {
+        "time": "13:20",
+        "course": "Program Design (C++)",
+        "room": "CS-Lab 3"
+      },
+      {
+        "time": "15:30",
+        "course": "Mandarin",
+        "room": "Lang-108"
+      }
+    ],
+    "todos": [
+      {
+        "title": "Bawa multimeter ke lab listrik",
+        "done": false,
+        "due": "Hari ini, 09:00"
+      },
+      {
+        "title": "Push tugas C++ pointer ke GitHub",
+        "done": false,
+        "due": "Malam ini, 23:59"
+      },
+      {
+        "title": "Bayar tagihan air & listrik kos",
+        "done": true,
+        "due": "Selesai"
+      }
+    ]
+  },
+  "tugas": [
+    {
+      "id": "TGS-401",
+      "title": "HW4 Filter Op-Amp (Tinkercad)",
+      "course": "Basic Electricity",
+      "deadline": "2026-12-06T23:59:00+08:00",
+      "status": "working",
+      "qc": "Belum",
+      "progress": 68
+    },
+    {
+      "id": "TGS-402",
+      "title": "Lab 6 Linked List & Recursion",
+      "course": "Program Design (C++)",
+      "deadline": "2026-12-07T18:00:00+08:00",
+      "status": "needs_answer",
+      "qc": "Menunggu konfirmasi",
+      "progress": 45
+    },
+    {
+      "id": "TGS-403",
+      "title": "Reading Response: Ethical AI",
+      "course": "English",
+      "deadline": "2026-12-09T12:00:00+08:00",
+      "status": "queued",
+      "qc": "Belum",
+      "progress": 10
+    },
+    {
+      "id": "TGS-404",
+      "title": "Quiz Prep: Boolean Logic & Gates",
+      "course": "Introduction to Computer Science",
+      "deadline": "2026-12-04T20:00:00+08:00",
+      "status": "done",
+      "qc": "Lolos (94/100)",
+      "progress": 100
+    }
+  ],
+  "lentera": {
+    "queue": [
+      {
+        "title": "Kenapa Listrik Bisa Nyetrum?",
+        "stage": "Render laptop",
+        "progress": 82
+      },
+      {
+        "title": "Misteri Kabel Bawah Laut Taiwan",
+        "stage": "Voice-over",
+        "progress": 40
+      },
+      {
+        "title": "Kenapa Langit Berubah Oranye?",
+        "stage": "QC gagal (audio clipping)",
+        "progress": 90
+      }
+    ],
+    "latest": {
+      "title": "Kenapa Baterai HP Bisa Meledak?",
+      "duration": "07:45",
+      "thumbnail": "thumb-rajar-baterai"
+    }
+  },
+  "keuangan": {
+    "saldo_twd": 14850,
+    "saldo_idr": 7425000,
+    "spent_today_twd": 245,
+    "locked": true
+  },
+  "jadwal": [
+    {
+      "start": "09:10",
+      "end": "12:00",
+      "title": "Basic Electricity (EE-204)",
+      "source": "Kampus"
+    },
+    {
+      "start": "13:20",
+      "end": "15:10",
+      "title": "Program Design (C++) (CS-Lab 3)",
+      "source": "Kampus"
+    },
+    {
+      "start": "15:30",
+      "end": "17:20",
+      "title": "Mandarin (Lang-108)",
+      "source": "Kampus"
+    },
+    {
+      "start": "19:30",
+      "end": "20:30",
+      "title": "English Speaking Club",
+      "source": "LINE Bot"
+    },
+    {
+      "start": "21:00",
+      "end": "22:00",
+      "title": "Intro to Computer Science Review",
+      "source": "Study Team"
+    }
+  ],
+  "inbox": [
+    {
+      "source": "AI Study Team · Director",
+      "text": "Lab 6 Linked List: mau pakai doubly linked list atau single saja?",
+      "action": "Jawab Director"
+    },
+    {
+      "source": "Lentera · QC Alert",
+      "text": "\"Kenapa Langit Berubah Oranye?\" gagal QC (audio clipping di 02:14).",
+      "action": "Cek & Render Ulang"
+    },
+    {
+      "source": "Lentera · Laptop Worker",
+      "text": "\"Kenapa Listrik Bisa Nyetrum?\" 82% selesai render — jangan tutup laptop.",
+      "action": "Lihat Antrean"
+    }
+  ],
+  "system": {
+    "worker_online": true,
+    "worker_last_seen": "Baru saja (19:08 CST)",
+    "backends": [
+      {
+        "name": "Lentera Studio GAS",
+        "ok": true,
+        "last_run": "2 menit lalu",
+        "last_error": null
+      },
+      {
+        "name": "AI Study Team GAS",
+        "ok": true,
+        "last_run": "9 menit lalu",
+        "last_error": null
+      },
+      {
+        "name": "Dashboard Pribadi GAS",
+        "ok": false,
+        "last_run": "42 menit lalu",
+        "last_error": "HTTP 429: Quota Sheets baca sementara penuh"
+      }
+    ],
+    "quota": [
+      {
+        "provider": "Gemini Flash (Free)",
+        "used": 410,
+        "limit": 1500
+      },
+      {
+        "provider": "Groq Llama 3.3",
+        "used": 62,
+        "limit": 100
+      },
+      {
+        "provider": "OpenRouter Free",
+        "used": 18,
+        "limit": 50
+      }
+    ]
+  }
+}
