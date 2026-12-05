@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mercusuar — Hub Harian Hafidz</title>
+  <meta name="description" content="Hub harian: tugas, Lentera, keuangan, dan jadwal dalam satu tempat">
+  <meta name="theme-color" content="#FAF3E3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2B1E16" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700..900;1,9..144,700..900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -11,6 +19,9 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     [hidden] { display: none !important; }
+    .demo-ribbon { display: block; width: max-content; max-width: calc(100% - 32px); margin: 10px auto 0; padding: 4px 12px;
+      font: 700 12px/1.4 "Plus Jakarta Sans", sans-serif; color: #2B1E16; background: var(--mustard, #FFC23D);
+      border: 2px solid var(--border-sticker); border-radius: 999px; }
 
     html {
       font-size: 16px;
@@ -1280,7 +1291,9 @@
       font-size: var(--text-sm);
       font-weight: 700;
       transition: transform var(--dur-release) var(--ease-bounce);
-      white-space: nowrap;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      text-align: center;
     }
     .toast.is-shown {
       transform: translate(-50%, 0);
@@ -1332,7 +1345,7 @@
 
       <!-- 6-digit PIN Fallback View -->
       <div id="lock-pin-pane" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:10px;" hidden>
-        <p class="lock-sub">Masukkan PIN 6 digit (prototipe: 6 angka apa saja membuka, 000000 uji PIN salah).</p>
+        <p id="lock-pin-sub" class="lock-sub">Masukkan PIN 6 digit.</p>
         <div id="pin-dots-row" class="pin-dots-row" aria-label="6 digit PIN">
           <span class="pin-dot" aria-hidden="true"></span>
           <span class="pin-dot" aria-hidden="true"></span>
@@ -1357,6 +1370,7 @@
           <button class="pin-key is-fn pressable" data-pin="back" type="button" aria-label="Hapus satu digit">&#9003;</button>
         </div>
         <button id="btn-use-bio" class="lock-link-btn" type="button">Pakai biometrik</button>
+        <button id="btn-cancel-change" class="lock-link-btn" type="button" hidden>Batal ganti PIN</button>
       </div>
 
       <div class="lock-meta">
@@ -1370,6 +1384,7 @@
 
   <!-- Main Authenticated App Shell -->
   <div id="app-shell" class="app-shell" hidden>
+    <div class="demo-ribbon" role="note">Mode demo · data masih contoh</div>
     <!-- Screen 2: Beranda "Hari ini" -->
     <main id="view-beranda" class="view-panel" aria-label="Beranda Hari ini"></main>
 
@@ -1485,6 +1500,12 @@
     </div>
   </section>
 
+  <script src="./security.js"></script>
   <script src="./app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+  </script>
 </body>
 </html>

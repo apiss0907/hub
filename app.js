@@ -18,16 +18,14 @@ const state = {
   activeView: "beranda",
   balanceVisible: false,
   modeUjian: false,
-  biometricEnabled: true,
   theme: "light", // "light" | "dark" | "auto"
   selectedRoute: "Uang",
   routeConfidence: 92,
   routeLockedByUser: false,
-  backendsConfig: [
-    { id: "lentera", name: "Lentera Studio", url: "https://script.google.com/macros/s/demo-lentera/exec", token: "ltr_demo_••••••••94a" },
-    { id: "study", name: "AI Study Team", url: "https://script.google.com/macros/s/demo-study/exec", token: "std_demo_••••••••21c" },
-    { id: "personal", name: "Bot Jadwal & Keuangan", url: "https://script.google.com/macros/s/demo-personal/exec", token: "prs_demo_••••••••77f" }
-  ]
+  lockStep: "pin", // "pin" | "setup" | "confirm" | "change-old"
+  pendingPin: "",
+  pinBusy: false,
+  changingPin: false
 };
 
 const ROUTE_META = {
@@ -59,6 +57,16 @@ function esc(str) {
     .replaceAll("'", "&#39;");
 }
 
+// Angka persen yang aman untuk dimasukkan ke HTML/CSS (0–100, bulat)
+function pct(n) {
+  const v = Math.round(Number(n));
+  return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 0;
+}
+function num(n) {
+  const v = Number(n);
+  return Number.isFinite(v) ? v : 0;
+}
+
 function fmtNumber(n) {
   return Number(n || 0).toLocaleString("id-ID");
 }
@@ -72,9 +80,8 @@ function getGreetingWord() {
 }
 
 function formatCountdown(isoDate) {
-  // Deterministic friendly reference relative to mock-data's Dec 5, 2026 evening
   const target = new Date(isoDate);
-  const ref = new Date("2026-12-05T19:00:00+08:00");
+  const ref = new Date();
   const diffHours = Math.round((target - ref) / 3600000);
   if (Number.isNaN(diffHours)) return { label: "Segera", overdue: false };
   if (diffHours < 0) return { label: "Lewat deadline", overdue: true };
@@ -118,6 +125,22 @@ function applyTheme(theme) {
   localStorage.setItem("mercusuar_theme", theme);
 }
 
+const LOCK_TEXT = {
+  pin: "Masukkan PIN 6 digit.",
+  setup: "Buat PIN 6 digit untuk mengunci Mercusuar di perangkat ini.",
+  confirm: "Ketik ulang PIN yang sama.",
+  "change-old": "Masukkan PIN lama dulu."
+};
+
+function updateLockText() {
+  const sub = document.getElementById("lock-pin-sub");
+  if (sub) sub.textContent = LOCK_TEXT[state.lockStep] || LOCK_TEXT.pin;
+  const useBio = document.getElementById("btn-use-bio");
+  if (useBio) useBio.hidden = !(state.lockStep === "pin" && Sec.hasBio());
+  const cancel = document.getElementById("btn-cancel-change");
+  if (cancel) cancel.hidden = !state.changingPin;
+}
+
 function setLockMode(mode) {
   state.lockMode = mode;
   state.pinEntry = "";
@@ -127,6 +150,7 @@ function setLockMode(mode) {
     bioPane.hidden = mode !== "bio";
     pinPane.hidden = mode !== "pin";
   }
+  updateLockText();
   renderPinDots();
 }
 
@@ -135,16 +159,16 @@ function renderPinDots(errorMsg = "") {
   dots.forEach((dot, idx) => {
     const filled = idx < state.pinEntry.length;
     dot.classList.toggle("is-filled", filled);
-    dot.textContent = filled ? "\u2022" : "";
+    dot.textContent = filled ? "•" : "";
   });
   const errEl = document.getElementById("pin-error-msg");
   if (errEl) errEl.textContent = errorMsg;
 }
 
-function triggerWrongPin() {
+function triggerWrongPin(msg = "PIN salah — coba lagi") {
   const row = document.getElementById("pin-dots-row");
   state.pinEntry = "";
-  renderPinDots("PIN salah — coba lagi");
+  renderPinDots(msg);
   if (row) {
     row.classList.remove("is-wrong");
     void row.offsetWidth;
@@ -153,45 +177,113 @@ function triggerWrongPin() {
   }
 }
 
-function handlePinInput(val) {
-  if (val === "clear") {
-    state.pinEntry = "";
-    renderPinDots("");
-    return;
-  }
-  if (val === "back") {
-    state.pinEntry = state.pinEntry.slice(0, -1);
-    renderPinDots("");
-    return;
-  }
+async function handlePinInput(val) {
+  if (state.pinBusy) return;
+  if (val === "clear") { state.pinEntry = ""; renderPinDots(""); return; }
+  if (val === "back") { state.pinEntry = state.pinEntry.slice(0, -1); renderPinDots(""); return; }
   if (!/^\d$/.test(val) || state.pinEntry.length >= 6) return;
   state.pinEntry += val;
   renderPinDots("");
-  if (state.pinEntry.length === 6) {
-    if (state.pinEntry === "000000") {
-      setTimeout(triggerWrongPin, 90);
-    } else {
-      setTimeout(() => {
-        state.pinEntry = "";
-        setUnlocked(true);
-      }, 120);
+  if (state.pinEntry.length < 6) return;
+
+  const pin = state.pinEntry;
+  state.pinEntry = "";
+
+  if (state.lockStep === "setup") {
+    state.pendingPin = pin;
+    state.lockStep = "confirm";
+    updateLockText();
+    renderPinDots("");
+    return;
+  }
+  if (state.lockStep === "confirm") {
+    if (pin !== state.pendingPin) {
+      state.pendingPin = "";
+      state.lockStep = "setup";
+      updateLockText();
+      triggerWrongPin("PIN tidak sama — ulangi dari awal");
+      return;
     }
+    state.pinBusy = true;
+    renderPinDots("Menyimpan…");
+    await Sec.setPin(pin);
+    state.pinBusy = false;
+    state.pendingPin = "";
+    const wasChange = state.changingPin;
+    state.changingPin = false;
+    state.lockStep = "pin";
+    setUnlocked(true);
+    if (wasChange) { navigateTo("pengaturan"); showToast("PIN baru tersimpan"); }
+    else showToast("PIN tersimpan. Biometrik bisa diaktifkan di Pengaturan.");
+    return;
+  }
+
+  // Langkah "pin" atau "change-old": cocokkan dengan PIN tersimpan
+  state.pinBusy = true;
+  renderPinDots("Memeriksa…");
+  const result = await Sec.checkPin(pin);
+  state.pinBusy = false;
+  if (result === "ok") {
+    if (state.lockStep === "change-old") {
+      state.lockStep = "setup";
+      updateLockText();
+      renderPinDots("");
+      return;
+    }
+    setUnlocked(true);
+    return;
+  }
+  if (result === "locked") {
+    triggerWrongPin(`Terlalu banyak salah. Coba lagi ${Sec.lockoutLeft()} detik lagi.`);
+    return;
+  }
+  triggerWrongPin();
+}
+
+// Tentukan tampilan layar kunci: buat PIN (pertama kali), biometrik, atau PIN
+function showLockScreen() {
+  state.unlocked = false;
+  state.balanceVisible = false;
+  state.changingPin = false;
+  state.pendingPin = "";
+  document.getElementById("screen-lock").hidden = false;
+  document.getElementById("app-shell").hidden = true;
+  if (!Sec.hasPin()) {
+    state.lockStep = "setup";
+    setLockMode("pin");
+  } else {
+    state.lockStep = "pin";
+    setLockMode(Sec.hasBio() ? "bio" : "pin");
   }
 }
 
-function setUnlocked(unlocked) {
-  state.unlocked = unlocked;
-  document.getElementById("screen-lock").hidden = unlocked;
-  document.getElementById("app-shell").hidden = !unlocked;
-  if (!unlocked) {
-    setLockMode("bio");
-  }
-  if (unlocked) {
-    renderAll();
-    updateNavHighlight();
-    observeTopCmd();
-  }
+function startChangePin() {
+  showLockScreen();
+  state.changingPin = true;
+  state.lockStep = "change-old";
+  setLockMode("pin");
 }
+
+function setUnlocked(unlocked) {
+  if (!unlocked) { showLockScreen(); return; }
+  state.unlocked = true;
+  document.getElementById("screen-lock").hidden = true;
+  document.getElementById("app-shell").hidden = false;
+  renderAll();
+  navigateTo(state.activeView || "beranda");
+  observeTopCmd();
+}
+
+// Kunci otomatis kalau aplikasi ditinggal lebih dari 1 menit
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    if (state.balanceVisible) { state.balanceVisible = false; if (state.unlocked) renderAll(); }
+  } else if (state.unlocked && hiddenAt && Date.now() - hiddenAt > 60000) {
+    setUnlocked(false);
+  }
+});
 
 function navigateTo(viewName) {
   state.activeView = viewName;
@@ -411,7 +503,7 @@ function renderBeranda() {
             ${d.today.todos
               .map(
                 (t, idx) => `
-              <button class="todo-btn ${t.done ? "is-done" : ""}" data-todo-idx="${idx}" type="button" aria-pressed="${t.done}">
+              <button class="todo-btn ${t.done ? "is-done" : ""}" data-todo-idx="${idx}" type="button" aria-pressed="${!!t.done}">
                 <span class="chk-box">${SVG.check}</span>
                 <span class="todo-label">${esc(t.title)}</span>
               </button>`
@@ -435,10 +527,10 @@ function renderBeranda() {
           <div class="card-meta">${esc(activeTugas.course)} &middot; ${d.tugas.length} tugas aktif</div>
           <div class="prog-meta">
             <span>${statusLabelMap[activeTugas.status] || esc(activeTugas.status)}</span>
-            <strong>${activeTugas.progress}%</strong>
+            <strong>${pct(activeTugas.progress)}%</strong>
           </div>
           <div class="prog-track">
-            <div class="prog-fill fill-cobalt" style="width:${activeTugas.progress}%;"></div>
+            <div class="prog-fill fill-cobalt" style="width:${pct(activeTugas.progress)}%;"></div>
           </div>
           <div style="margin-top:10px; display:flex; justify-content:flex-end;">
             <button class="btn-pill btn-cream pressable" data-go="tugas" type="button" style="min-height:38px; font-size:11.5px;">Buka modul Tugas &rarr;</button>
@@ -459,10 +551,10 @@ function renderBeranda() {
             <div class="card-title">${esc(lenteraLead.title)}</div>
             <div class="prog-meta">
               <span>Tahap: ${esc(lenteraLead.stage)}</span>
-              <strong>${lenteraLead.progress}%</strong>
+              <strong>${pct(lenteraLead.progress)}%</strong>
             </div>
             <div class="prog-track">
-              <div class="prog-fill fill-tomato" style="width:${lenteraLead.progress}%;"></div>
+              <div class="prog-fill fill-tomato" style="width:${pct(lenteraLead.progress)}%;"></div>
             </div>`
               : `<div class="card-meta">Tidak ada antrean video saat ini.</div>`
           }
@@ -574,9 +666,9 @@ function renderTugas() {
               <div class="card-meta">${esc(t.id)} &middot; QC: ${esc(t.qc)}</div>
               <div class="prog-meta">
                 <span>${statusMap[t.status] || esc(t.status)}</span>
-                <strong>${t.progress}%</strong>
+                <strong>${pct(t.progress)}%</strong>
               </div>
-              <div class="prog-track"><div class="prog-fill fill-cobalt" style="width:${t.progress}%;"></div></div>
+              <div class="prog-track"><div class="prog-fill fill-cobalt" style="width:${pct(t.progress)}%;"></div></div>
             </article>`;
         })
         .join("")}
@@ -620,11 +712,11 @@ function renderLentera() {
         <article class="sticker card">
           <div class="card-head">
             <span class="chip-dashed chip-lentera">${esc(v.stage)}</span>
-            <span class="card-meta">${v.progress}%</span>
+            <span class="card-meta">${pct(v.progress)}%</span>
           </div>
           <div class="card-title">${esc(v.title)}</div>
           <div class="prog-track" style="margin-top:8px;">
-            <div class="prog-fill fill-tomato" style="width:${v.progress}%;"></div>
+            <div class="prog-fill fill-tomato" style="width:${pct(v.progress)}%;"></div>
           </div>
         </article>`
         )
@@ -825,7 +917,7 @@ function renderKesehatan() {
                 <div>
                   <div class="prog-meta" style="margin-top:0;">
                     <span>${esc(q.provider)}</span>
-                    <strong>${q.used} / ${q.limit} (${pct}%)</strong>
+                    <strong>${num(q.used)} / ${num(q.limit)} (${pct}%)</strong>
                   </div>
                   <div class="prog-track"><div class="prog-fill fill-mustard" style="width:${pct}%;"></div></div>
                 </div>`;
@@ -839,6 +931,7 @@ function renderKesehatan() {
 
 function renderPengaturan() {
   const container = document.getElementById("view-pengaturan");
+  const conn = Sec.getConn();
   container.innerHTML = `
     ${renderModuleSwitcher("pengaturan")}
     <div class="sub-head">
@@ -877,43 +970,59 @@ function renderPengaturan() {
         <div class="setting-row">
           <div>
             <div style="font-weight:800;">Kunci Biometrik</div>
-            <div class="card-meta">Minta satu ketukan biometrik saat membuka Mercusuar.</div>
+            <div class="card-meta">Sidik jari di HP atau Windows Hello di laptop. PIN tetap jadi cadangan.</div>
           </div>
-          <button id="toggle-bio" class="toggle-btn" type="button" aria-pressed="${state.biometricEnabled}" aria-label="Aktifkan kunci biometrik">
+          <button id="toggle-bio" class="toggle-btn" type="button" aria-pressed="${Sec.hasBio()}" aria-label="Aktifkan kunci biometrik">
             <span class="toggle-track"><span class="toggle-knob"></span></span>
           </button>
         </div>
 
         <div style="margin-top:10px;">
           <button id="btn-lock-now" class="btn-pill btn-tomato pressable" type="button">${SVG.lock} Kunci aplikasi sekarang</button>
+          <button id="btn-change-pin" class="btn-pill pressable" type="button" style="margin-left:8px;">Ganti PIN</button>
         </div>
       </section>
 
       <section class="sticker card">
         <div class="card-head">
-          <span class="chip-dashed chip-tugas">Koneksi Backend (Mock Lokal)</span>
-          <span class="card-meta">Tidak ada panggilan jaringan asli</span>
+          <span class="chip-dashed chip-tugas">Koneksi sistem</span>
+          <span class="card-meta">Tersimpan di perangkat ini saja</span>
         </div>
-        ${state.backendsConfig
-          .map(
-            (cfg) => `
+        <p class="card-meta" style="margin:4px 0 8px;">Data di hub masih contoh. Koneksi ini mulai dipakai di tahap berikutnya.</p>
+        ${CONN_FIELDS.map((f) => {
+          const c = conn[f.id];
+          return `
           <div style="padding:10px 0; border-bottom:1.5px dashed var(--border-soft);">
-            <div style="font-weight:800; margin-bottom:6px;">${esc(cfg.name)}</div>
+            <div style="font-weight:800; margin-bottom:6px;">${esc(f.name)}</div>
             <div class="field-group">
-              <label class="field-label" for="url-${cfg.id}">URL Web App</label>
-              <input id="url-${cfg.id}" class="field-input" type="url" value="${esc(cfg.url)}" readonly>
+              <label class="field-label" for="url-${f.id}">URL Web App (/exec)</label>
+              <input id="url-${f.id}" class="field-input" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                placeholder="https://script.google.com/macros/s/…/exec" value="${esc(c.url)}">
             </div>
             <div class="field-group" style="margin-bottom:0;">
-              <label class="field-label" for="tok-${cfg.id}">Token Akses</label>
-              <input id="tok-${cfg.id}" class="field-input" type="password" value="${esc(cfg.token)}" readonly>
+              <label class="field-label" for="tok-${f.id}">Token</label>
+              <div style="display:flex; gap:8px;">
+                <input id="tok-${f.id}" class="field-input" type="password" autocomplete="off" spellcheck="false" value="${esc(c.token)}" style="flex:1;">
+                <button class="btn-pill pressable btn-show-tok" data-tok="tok-${f.id}" type="button" style="min-height:44px;">Lihat</button>
+              </div>
             </div>
-          </div>`
-          )
-          .join("")}
+          </div>`;
+        }).join("")}
+        <div id="conn-msg" class="card-meta" role="status" style="margin-top:10px;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button id="btn-save-conn" class="btn-pill btn-tomato pressable" type="button">Simpan koneksi</button>
+          <button id="btn-import-conn" class="btn-pill pressable" type="button">Ambil dari aplikasi lain</button>
+        </div>
       </section>
     </div>
   `;
 }
+
+const CONN_FIELDS = [
+  { id: "lentera", name: "Lentera" },
+  { id: "study", name: "AI Study Team" },
+  { id: "personal", name: "Dashboard (keuangan, jadwal, to-do)" }
+];
 
 function renderAll() {
   if (!state.data) return;
@@ -1179,8 +1288,33 @@ document.addEventListener("click", (e) => {
   }
 
   if (e.target.closest("#toggle-bio")) {
-    state.biometricEnabled = !state.biometricEnabled;
+    toggleBiometric();
+    return;
+  }
+
+  if (e.target.closest("#btn-change-pin")) {
+    startChangePin();
+    return;
+  }
+
+  const showTok = e.target.closest(".btn-show-tok");
+  if (showTok) {
+    const inp = document.getElementById(showTok.dataset.tok);
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    showTok.textContent = show ? "Tutup" : "Lihat";
+    return;
+  }
+
+  if (e.target.closest("#btn-save-conn")) {
+    saveConnections();
+    return;
+  }
+
+  if (e.target.closest("#btn-import-conn")) {
+    const n = Sec.importFromApps();
     renderPengaturan();
+    showToast(n ? `${n} koneksi diambil dari aplikasi lain` : "Tidak ada koneksi baru yang bisa diambil");
     return;
   }
 
@@ -1190,11 +1324,62 @@ document.addEventListener("click", (e) => {
   }
 });
 
-document.getElementById("btn-unlock").addEventListener("click", () => {
-  setUnlocked(true);
+async function toggleBiometric() {
+  try {
+    if (Sec.hasBio()) {
+      await Sec.bioVerify();            // mematikan juga butuh verifikasi
+      Sec.bioRemove();
+      showToast("Kunci biometrik dimatikan. PIN tetap aktif.");
+    } else {
+      if (!(await Sec.bioAvailable())) {
+        showToast("Perangkat ini belum punya sidik jari / Windows Hello yang aktif");
+        return;
+      }
+      await Sec.bioRegister();
+      showToast("Kunci biometrik aktif");
+    }
+  } catch (err) {
+    showToast("Dibatalkan atau gagal");
+  }
+  renderPengaturan();
+}
+
+function saveConnections() {
+  const conn = Sec.getConn();
+  const msg = document.getElementById("conn-msg");
+  for (const f of CONN_FIELDS) {
+    const url = document.getElementById(`url-${f.id}`).value.trim();
+    const token = document.getElementById(`tok-${f.id}`).value.trim();
+    if (url && !Sec.validUrl(url)) {
+      msg.textContent = `URL ${f.name} harus berbentuk https://script.google.com/macros/s/…/exec`;
+      document.getElementById(`url-${f.id}`).focus();
+      return;
+    }
+    conn[f.id] = { url, token };
+  }
+  Sec.saveConn(conn);
+  msg.textContent = "";
+  showToast("Koneksi tersimpan di perangkat ini");
+}
+
+document.getElementById("btn-unlock").addEventListener("click", async () => {
+  try {
+    await Sec.bioVerify();
+    setUnlocked(true);
+  } catch (err) {
+    showToast("Biometrik dibatalkan atau gagal — pakai PIN");
+    setLockMode("pin");
+  }
 });
 
-document.getElementById("btn-use-pin").addEventListener("click", () => setLockMode("pin"));
+document.getElementById("btn-cancel-change").addEventListener("click", () => {
+  state.changingPin = false;
+  state.lockStep = "pin";
+  setUnlocked(true);
+  navigateTo("pengaturan");
+});
+
+document.getElementById("btn-use-pin").addEventListener("click", () => { state.lockStep = "pin"; setLockMode("pin"); });
 document.getElementById("btn-use-bio").addEventListener("click", () => setLockMode("bio"));
 document.getElementById("pin-pad").addEventListener("click", (e) => {
   const key = e.target.closest(".pin-key[data-pin]");
@@ -1257,6 +1442,11 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+function isDevParam(params, key) {
+  const dev = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  return dev && params.get(key) === "1";
+}
+
 async function init() {
   const params = new URLSearchParams(window.location.search);
   const savedTheme = params.get("theme") || localStorage.getItem("mercusuar_theme") || "light";
@@ -1269,30 +1459,22 @@ async function init() {
     return;
   }
 
-  if (params.get("revealed") === "1") state.balanceVisible = true;
-  if (params.get("ujian") === "1") state.modeUjian = true;
+  if (isDevParam(params, "revealed")) state.balanceVisible = true;
+  if (isDevParam(params, "ujian")) state.modeUjian = true;
 
-  const targetScreen = params.get("screen");
-  if (targetScreen === "lock") {
-    setUnlocked(false);
-    if (params.get("pin") === "1") {
-      setLockMode("pin");
-      state.pinEntry = "123";
-      renderPinDots("");
-    } else if (params.get("pin") === "wrong") {
-      setLockMode("pin");
-      triggerWrongPin();
-    }
-  } else if (targetScreen) {
+  // Parameter layar hanya untuk uji lokal (screenshot); di versi online selalu mulai dari layar kunci
+  const isDev = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  const targetScreen = isDev ? params.get("screen") : null;
+  if (targetScreen && targetScreen !== "lock") {
     state.unlocked = true;
     document.getElementById("screen-lock").hidden = true;
     document.getElementById("app-shell").hidden = false;
     navigateTo(targetScreen);
   } else {
-    setUnlocked(false);
+    showLockScreen();
   }
 
-  if (params.get("sheet") === "perintah") {
+  if (isDev && params.get("sheet") === "perintah") {
     const input = document.getElementById("cmd-input");
     const sample = params.get("cmd") || "Beli kopi susu & bento makan siang NT$ 135";
     input.value = sample;
