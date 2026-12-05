@@ -1,0 +1,1159 @@
+/* ==========================================================================
+   Mercusuar — Clickable Prototype Logic (app.js)
+   Single data entry point: loadData() reading ./mock-data.json
+   ========================================================================== */
+
+const state = {
+  data: null,
+  unlocked: false,
+  activeView: "beranda",
+  balanceVisible: false,
+  modeUjian: false,
+  biometricEnabled: true,
+  theme: "light", // "light" | "dark" | "auto"
+  selectedRoute: "Uang",
+  routeLockedByUser: false,
+  backendsConfig: [
+    { id: "lentera", name: "Lentera Studio", url: "https://script.google.com/macros/s/demo-lentera/exec", token: "ltr_demo_••••••••94a" },
+    { id: "study", name: "AI Study Team", url: "https://script.google.com/macros/s/demo-study/exec", token: "std_demo_••••••••21c" },
+    { id: "personal", name: "Bot Jadwal & Keuangan", url: "https://script.google.com/macros/s/demo-personal/exec", token: "prs_demo_••••••••77f" }
+  ]
+};
+
+const ROUTE_META = {
+  "Tugas": { chipClass: "chip-tugas", burstColor: "var(--cobalt)", keywords: ["tugas", "hw", "lab", "quiz", "op-amp", "c++", "kuliah", "makalah", "ujian", "study"] },
+  "Video": { chipClass: "chip-lentera", burstColor: "var(--tomato)", keywords: ["video", "lentera", "rajar", "render", "skrip", "voice", "ide", "youtube", "tiktok"] },
+  "Uang": { chipClass: "chip-keuangan", burstColor: "var(--mustard)", keywords: ["uang", "beli", "bayar", "nt$", "twd", "rp", "rupiah", "saldo", "jajan", "kopi", "bento", "makan"] },
+  "Jadwal": { chipClass: "chip-jadwal", burstColor: "var(--matcha)", keywords: ["jadwal", "kelas", "jam", "besok", "lusa", "senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "club"] },
+  "To-do": { chipClass: "chip-jadwal", burstColor: "var(--matcha)", keywords: ["bawa", "ingatkan", "to-do", "todo", "cek", "push", "ambil", "siapkan"] }
+};
+
+/**
+ * Single data loader — fetches all data from mock-data.json.
+ * Swap this function later to connect real Apps Script backends.
+ */
+async function loadData() {
+  const res = await fetch("./mock-data.json", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Gagal memuat mock-data.json (" + res.status + ")");
+  }
+  return res.json();
+}
+
+function esc(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function fmtNumber(n) {
+  return Number(n || 0).toLocaleString("id-ID");
+}
+
+function getGreetingWord() {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 11) return "pagi";
+  if (h >= 11 && h < 15) return "siang";
+  if (h >= 15 && h < 18) return "sore";
+  return "malam";
+}
+
+function formatCountdown(isoDate) {
+  // Deterministic friendly reference relative to mock-data's Dec 5, 2026 evening
+  const target = new Date(isoDate);
+  const ref = new Date("2026-12-05T19:00:00+08:00");
+  const diffHours = Math.round((target - ref) / 3600000);
+  if (Number.isNaN(diffHours)) return { label: "Segera", overdue: false };
+  if (diffHours < 0) return { label: "Lewat deadline", overdue: true };
+  if (diffHours < 24) return { label: `${diffHours} jam lagi`, overdue: false };
+  const days = Math.round(diffHours / 24);
+  if (days === 1) return { label: "Besok malam", overdue: false };
+  return { label: `${days} hari lagi`, overdue: false };
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("is-shown");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("is-shown"), 2400);
+}
+
+/* ========================================================================
+   SVG Helpers (Inline SVG icons only)
+   ======================================================================== */
+const SVG = {
+  lighthouse: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2M4.5 5.5l1.5 1.5M19.5 5.5L18 7M9 21h6M10 9h4l1 12H9l1-12zM8 9h8"/></svg>`,
+  sparkle: `<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 2l2.1 6.4L20.5 10l-6.4 1.6L12 18l-2.1-6.4L3.5 10l6.4-1.6L12 2z"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+  eyeOff: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  terminal: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  external: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  arrowLeft: `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`
+};
+
+/* ========================================================================
+   Theme & Navigation Management
+   ======================================================================== */
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  localStorage.setItem("mercusuar_theme", theme);
+}
+
+function setUnlocked(unlocked) {
+  state.unlocked = unlocked;
+  document.getElementById("screen-lock").hidden = unlocked;
+  document.getElementById("app-shell").hidden = !unlocked;
+  if (unlocked) {
+    renderAll();
+    updateNavHighlight();
+    observeTopCmd();
+  }
+}
+
+function navigateTo(viewName) {
+  state.activeView = viewName;
+  document.querySelectorAll(".view-panel").forEach((el) => {
+    el.classList.toggle("is-active", el.id === `view-${viewName}`);
+  });
+
+  // Map sub-screens onto the 4 primary nav tabs
+  const navOwner =
+    viewName === "beranda" || viewName === "inbox" || viewName === "lentera"
+      ? viewName
+      : "lainnya";
+
+  document.querySelectorAll(".fb-item[data-nav]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.nav === navOwner);
+  });
+
+  renderAll();
+  updateNavHighlight();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  observeTopCmd();
+}
+
+function updateNavHighlight() {
+  const bar = document.getElementById("float-bar");
+  const hl = document.getElementById("nav-highlight");
+  const activeBtn = bar.querySelector(".fb-item.is-active");
+  if (!bar || !hl || !activeBtn) return;
+
+  const isDesktop = window.innerWidth >= 1024;
+  if (isDesktop) {
+    const y = activeBtn.offsetTop - 10;
+    hl.style.width = `${activeBtn.offsetWidth}px`;
+    hl.style.height = `${activeBtn.offsetHeight}px`;
+    hl.style.transform = `translate(0px, ${y}px)`;
+  } else {
+    const x = activeBtn.offsetLeft - 7;
+    hl.style.width = `${activeBtn.offsetWidth}px`;
+    hl.style.height = `${activeBtn.offsetHeight}px`;
+    hl.style.transform = `translate(${x}px, 0px)`;
+  }
+}
+
+/* ========================================================================
+   Screen Renderers
+   ======================================================================== */
+function renderModuleSwitcher(current) {
+  const tabs = [
+    { id: "tugas", label: "Tugas" },
+    { id: "lentera", label: "Lentera" },
+    { id: "keuangan", label: "Keuangan" },
+    { id: "jadwal", label: "Jadwal" },
+    { id: "kesehatan", label: "Kesehatan" },
+    { id: "pengaturan", label: "Pengaturan" }
+  ];
+  return `
+    <div class="mod-switcher" role="tablist" aria-label="Pindah modul">
+      ${tabs
+        .map(
+          (t) =>
+            `<button class="mod-tab-pill pressable ${current === t.id ? "is-active" : ""}" data-go="${t.id}" type="button">${t.label}</button>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderBeranda() {
+  const d = state.data;
+  const container = document.getElementById("view-beranda");
+
+  const activeTugas =
+    d.tugas.find((t) => t.status === "working") ||
+    d.tugas.find((t) => t.status === "needs_answer") ||
+    d.tugas[0];
+  const cd = formatCountdown(activeTugas.deadline);
+
+  const lenteraLead = d.lentera.queue[0];
+  const okCount = d.system.backends.filter((b) => b.ok).length;
+  const totalBackends = d.system.backends.length;
+  const badBackend = d.system.backends.find((b) => !b.ok);
+
+  const statusLabelMap = {
+    working: "Lagi dikerjain",
+    needs_answer: "Butuh jawabanmu",
+    queued: "Di antrean",
+    done: "Selesai",
+    failed: "Gagal"
+  };
+
+  container.innerHTML = `
+    <header class="top-header">
+      <div>
+        <div class="brand-kicker">
+          ${SVG.lighthouse}
+          <span>MERCUSUAR</span>
+          <span style="color: var(--mustard-text);">${SVG.sparkle}</span>
+          ${state.modeUjian ? `<span class="chip-dashed chip-tugas" style="padding:1px 8px;">Mode ujian aktif</span>` : ""}
+        </div>
+        <h1 class="greeting">Selamat <em>${getGreetingWord()}</em>, Hafidz</h1>
+        <div class="date-sub">${esc(d.today.date)} &middot; ${d.today.classes.length} kelas hari ini</div>
+      </div>
+      <div class="header-actions">
+        <button class="status-pill pressable" data-go="kesehatan" type="button" title="Lihat kesehatan sistem">
+          <span class="dot-status ${d.system.worker_online ? "" : "offline"}"></span>
+          <span>${d.system.worker_online ? "Laptop Online" : "Laptop Offline"}</span>
+        </button>
+        <button id="btn-quick-lock" class="icon-btn pressable" type="button" aria-label="Kunci aplikasi" title="Kunci layar">
+          ${SVG.lock}
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Command Bar (Tomato Primary Action) -->
+    <div id="top-cmd-bar" class="cmd-top">
+      <span style="color: var(--ink-muted); display:grid; place-items:center;">${SVG.terminal}</span>
+      <button id="top-cmd-input-btn" class="cmd-top-trigger" type="button">
+        Catat tugas, ide video, atau pengeluaran...
+      </button>
+      <button id="top-cmd-open-btn" class="btn-pill btn-tomato pressable" type="button">Perintah</button>
+    </div>
+
+    <div class="beranda-grid">
+      <div class="beranda-col">
+        <!-- Fix #5: Compact Butuh Kamu preview card right below command bar (order-m-1 on mobile, col-1 on desktop) -->
+        ${
+          d.inbox.length > 0
+            ? `
+          <section class="inbox-preview order-m-1" aria-label="Ringkasan butuh kamu">
+            <div class="card-head">
+              <span class="chip-dashed chip-keuangan">Butuh kamu &middot; ${d.inbox.length}</span>
+              <button class="btn-pill btn-mustard pressable" data-go="inbox" type="button" style="min-height:36px; padding:0 12px; font-size:11.5px;">
+                Lihat semua ${d.inbox.length}
+              </button>
+            </div>
+            <div class="preview-list">
+              ${d.inbox
+                .slice(0, 2)
+                .map(
+                  (item) => `
+                <div class="preview-item">
+                  <div class="preview-src">${esc(item.source)}</div>
+                  <div class="preview-txt">${esc(item.text)}</div>
+                </div>`
+                )
+                .join("")}
+            </div>
+          </section>`
+            : ""
+        }
+
+        <!-- Hero Balance Card (Tomato tilted -1deg; hidden by default; 2 separate lines when revealed) -->
+        <section class="hero-balance order-m-2" aria-label="Ringkasan keuangan">
+          <div class="card-head" style="margin-bottom:4px;">
+            <span class="chip-dashed chip-hero">Keuangan</span>
+            <span class="hero-spent">Keluar hari ini: NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
+          </div>
+          <div class="hero-body">
+            <div>
+              <div class="hero-label">Total Saldo</div>
+              ${
+                state.balanceVisible
+                  ? `
+                <div class="hero-revealed">
+                  <div class="hero-twd">NT$ ${fmtNumber(d.keuangan.saldo_twd)}</div>
+                  <div class="hero-idr">Rp ${fmtNumber(d.keuangan.saldo_idr)}</div>
+                </div>
+                <div class="hero-hint">Terbuka &middot; ketuk sembunyi untuk privasi</div>`
+                  : `
+                <div class="hero-dots">&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>
+                <div class="hero-hint">Terkunci &middot; Aman dari intip</div>`
+              }
+            </div>
+            <button id="btn-toggle-balance" class="btn-reveal pressable" type="button" aria-pressed="${state.balanceVisible}">
+              ${state.balanceVisible ? SVG.eye : SVG.eyeOff}
+              <span>${state.balanceVisible ? "Sembunyi" : "Ketuk lihat"}</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Jadwal & To-do (Matcha) -->
+        <section class="sticker card order-m-3" aria-label="Jadwal dan to-do hari ini">
+          <div class="card-head">
+            <span class="chip-dashed chip-jadwal">Jadwal &amp; To-do</span>
+            <button class="card-meta" data-go="jadwal" type="button" style="text-decoration:underline; min-height:32px;">
+              ${d.today.classes.length} kelas &rarr;
+            </button>
+          </div>
+          <div class="class-list">
+            ${d.today.classes
+              .map(
+                (c) => `
+              <div class="class-row">
+                <span class="class-time">${esc(c.time)}</span>
+                <span class="class-name">${esc(c.course)}</span>
+                <span class="class-room">${esc(c.room)}</span>
+              </div>`
+              )
+              .join("")}
+          </div>
+          <div class="dash-sep"></div>
+          <div class="todo-list">
+            ${d.today.todos
+              .map(
+                (t, idx) => `
+              <button class="todo-btn ${t.done ? "is-done" : ""}" data-todo-idx="${idx}" type="button" aria-pressed="${t.done}">
+                <span class="chk-box">${SVG.check}</span>
+                <span class="todo-label">${esc(t.title)}</span>
+              </button>`
+              )
+              .join("")}
+          </div>
+        </section>
+      </div>
+
+      <div class="beranda-col">
+        <!-- Tugas Terdekat (Cobalt) + Dedicated Urgency Chip -->
+        <section class="sticker card order-m-4" aria-label="Tugas terdekat">
+          <div class="card-head">
+            <span class="chip-dashed chip-tugas">Tugas &middot; Study Team</span>
+            <span class="urgent-chip">
+              ${cd.overdue ? `<span class="urgent-dot" aria-hidden="true"></span>` : SVG.clock}
+              <span>${esc(cd.label)}</span>
+            </span>
+          </div>
+          <div class="card-title">${esc(activeTugas.title)}</div>
+          <div class="card-meta">${esc(activeTugas.course)} &middot; ${d.tugas.length} tugas aktif</div>
+          <div class="prog-meta">
+            <span>${statusLabelMap[activeTugas.status] || esc(activeTugas.status)}</span>
+            <strong>${activeTugas.progress}%</strong>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill fill-cobalt" style="width:${activeTugas.progress}%;"></div>
+          </div>
+          <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+            <button class="btn-pill btn-cream pressable" data-go="tugas" type="button" style="min-height:38px; font-size:11.5px;">Buka modul Tugas &rarr;</button>
+          </div>
+        </section>
+
+        <!-- Lentera (Tomato) — dimmed gently if Mode ujian is on -->
+        <section class="sticker card order-m-5 ${state.modeUjian ? "ujian-dim" : ""}" aria-label="Lentera Rajar">
+          <div class="card-head">
+            <span class="chip-dashed chip-lentera">Lentera &middot; Rajar</span>
+            <button class="card-meta" data-go="lentera" type="button" style="text-decoration:underline; min-height:32px;">
+              ${d.lentera.queue.length} antrean &rarr;
+            </button>
+          </div>
+          ${
+            lenteraLead
+              ? `
+            <div class="card-title">${esc(lenteraLead.title)}</div>
+            <div class="prog-meta">
+              <span>Tahap: ${esc(lenteraLead.stage)}</span>
+              <strong>${lenteraLead.progress}%</strong>
+            </div>
+            <div class="prog-track">
+              <div class="prog-fill fill-tomato" style="width:${lenteraLead.progress}%;"></div>
+            </div>`
+              : `<div class="card-meta">Tidak ada antrean video saat ini.</div>`
+          }
+          <div class="latest-box">
+            <div class="thumb-mini" aria-hidden="true">${SVG.play}</div>
+            <div>
+              <div class="latest-kicker">Terbaru selesai</div>
+              <div class="latest-name">${esc(d.lentera.latest.title)} &middot; ${esc(d.lentera.latest.duration)}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Kesehatan Ringkas (Plain Indonesian, no jargon) -->
+        <section class="sticker sticker-alt card order-m-6" aria-label="Kesehatan sistem">
+          <div class="card-head">
+            <span class="chip-dashed chip-keuangan">Kesehatan Sistem</span>
+            <button class="card-meta" data-go="kesehatan" type="button" style="text-decoration:underline; min-height:32px;">Detail &rarr;</button>
+          </div>
+          <div class="card-title" style="font-size:1rem;">${okCount} dari ${totalBackends} sistem lancar</div>
+          <div class="card-meta" style="margin-top:3px; color:${badBackend ? "var(--tomato-text)" : "var(--matcha-text)"};">
+            ${badBackend ? esc(badBackend.last_error || badBackend.name + " butuh cek") : "Semua bot berjalan normal hari ini."}
+          </div>
+        </section>
+      </div>
+    </div>
+  `;
+}
+
+function renderInbox() {
+  const d = state.data;
+  const container = document.getElementById("view-inbox");
+  container.innerHTML = `
+    <div class="sub-head">
+      <div>
+        <div class="brand-kicker">${SVG.lighthouse} BUTUH KAMU</div>
+        <h1 class="sub-title">Menunggu keputusanmu (${d.inbox.length})</h1>
+      </div>
+      <button class="btn-pill btn-cream pressable" data-go="beranda" type="button">${SVG.arrowLeft} Beranda</button>
+    </div>
+
+    <div class="stack-col">
+      ${
+        d.inbox.length === 0
+          ? `<div class="sticker card"><div class="card-title">Semua beres!</div><p class="card-meta">Tidak ada tugas, render, atau pertanyaan yang menunggu kamu sekarang.</p></div>`
+          : d.inbox
+              .map((item, idx) => {
+                const isStudy = item.source.toLowerCase().includes("study");
+                const chipCls = isStudy ? "chip-tugas" : "chip-lentera";
+                return `
+                  <article class="sticker card">
+                    <div class="card-head">
+                      <span class="chip-dashed ${chipCls}">${esc(item.source)}</span>
+                      <span class="card-meta">#${idx + 1}</span>
+                    </div>
+                    <p style="font-weight:700; font-size:0.95rem; margin-bottom:12px;">${esc(item.text)}</p>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button class="btn-pill ${isStudy ? "btn-cobalt" : "btn-tomato"} pressable" data-resolve-inbox="${idx}" type="button">
+                        ${esc(item.action)}
+                      </button>
+                      <button class="btn-pill btn-cream pressable" data-resolve-inbox="${idx}" type="button">Tandai beres</button>
+                    </div>
+                  </article>`;
+              })
+              .join("")
+      }
+    </div>
+  `;
+}
+
+function renderTugas() {
+  const d = state.data;
+  const container = document.getElementById("view-tugas");
+  const statusMap = {
+    working: "Lagi dikerjain",
+    needs_answer: "Butuh jawaban",
+    queued: "Di antrean",
+    done: "Selesai",
+    failed: "Gagal"
+  };
+
+  container.innerHTML = `
+    ${renderModuleSwitcher("tugas")}
+    <div class="sub-head">
+      <div>
+        <span class="chip-dashed chip-tugas">Modul Tugas &middot; AI Study Team</span>
+        <h1 class="sub-title" style="margin-top:6px;">Daftar Tugas Kuliah</h1>
+      </div>
+      <a class="btn-pill btn-cobalt pressable" href="#buka-study-team" data-external="AI Study Team" style="text-decoration:none;">
+        Buka aplikasi lengkap ${SVG.external}
+      </a>
+    </div>
+
+    <div class="stack-col">
+      ${d.tugas
+        .map((t) => {
+          const cd = t.status === "done"
+            ? { label: "Tuntas", overdue: false }
+            : formatCountdown(t.deadline);
+          return `
+            <article class="sticker card">
+              <div class="card-head">
+                <span class="chip-dashed chip-tugas">${esc(t.course)}</span>
+                <span class="urgent-chip">
+                  ${cd.overdue ? `<span class="urgent-dot"></span>` : SVG.clock}
+                  <span>${esc(cd.label)}</span>
+                </span>
+              </div>
+              <div class="card-title">${esc(t.title)}</div>
+              <div class="card-meta">${esc(t.id)} &middot; QC: ${esc(t.qc)}</div>
+              <div class="prog-meta">
+                <span>${statusMap[t.status] || esc(t.status)}</span>
+                <strong>${t.progress}%</strong>
+              </div>
+              <div class="prog-track"><div class="prog-fill fill-cobalt" style="width:${t.progress}%;"></div></div>
+            </article>`;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function renderLentera() {
+  const d = state.data;
+  const container = document.getElementById("view-lentera");
+  container.innerHTML = `
+    ${renderModuleSwitcher("lentera")}
+    <div class="sub-head">
+      <div>
+        <span class="chip-dashed chip-lentera">Modul Lentera &middot; Channel Rajar</span>
+        <h1 class="sub-title" style="margin-top:6px;">Studio Video</h1>
+      </div>
+      <a class="btn-pill btn-tomato pressable" href="#buka-lentera" data-external="Lentera Studio" style="text-decoration:none;">
+        Buka aplikasi lengkap ${SVG.external}
+      </a>
+    </div>
+
+    <div class="stack-col">
+      <section class="sticker sticker-alt card">
+        <div class="card-head">
+          <span class="chip-dashed chip-lentera">Terbaru Selesai</span>
+          <span class="card-meta">Durasi ${esc(d.lentera.latest.duration)}</span>
+        </div>
+        <div class="latest-box" style="margin-top:0;">
+          <div class="thumb-mini" aria-hidden="true">${SVG.play}</div>
+          <div>
+            <div class="latest-kicker">Siap tayang di Rajar</div>
+            <div class="latest-name">${esc(d.lentera.latest.title)}</div>
+          </div>
+        </div>
+      </section>
+
+      ${d.lentera.queue
+        .map(
+          (v) => `
+        <article class="sticker card">
+          <div class="card-head">
+            <span class="chip-dashed chip-lentera">${esc(v.stage)}</span>
+            <span class="card-meta">${v.progress}%</span>
+          </div>
+          <div class="card-title">${esc(v.title)}</div>
+          <div class="prog-track" style="margin-top:8px;">
+            <div class="prog-fill fill-tomato" style="width:${v.progress}%;"></div>
+          </div>
+        </article>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderKeuangan() {
+  const d = state.data;
+  const container = document.getElementById("view-keuangan");
+  container.innerHTML = `
+    ${renderModuleSwitcher("keuangan")}
+    <div class="sub-head">
+      <div>
+        <span class="chip-dashed chip-keuangan">Modul Keuangan</span>
+        <h1 class="sub-title" style="margin-top:6px;">Dompet NT$ &amp; Rupiah</h1>
+      </div>
+      <a class="btn-pill btn-mustard pressable" href="#buka-keuangan" data-external="Dashboard Keuangan" style="text-decoration:none;">
+        Buka aplikasi lengkap ${SVG.external}
+      </a>
+    </div>
+
+    <div class="stack-col">
+      <section class="hero-balance" style="transform:none;">
+        <div class="card-head">
+          <span class="chip-dashed chip-hero">Saldo Gabungan</span>
+          <span class="hero-spent">Keluar hari ini: NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
+        </div>
+        <div class="hero-body">
+          <div>
+            ${
+              state.balanceVisible
+                ? `
+              <div class="hero-revealed">
+                <div class="hero-twd">NT$ ${fmtNumber(d.keuangan.saldo_twd)}</div>
+                <div class="hero-idr">Rp ${fmtNumber(d.keuangan.saldo_idr)}</div>
+              </div>`
+                : `<div class="hero-dots">&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div><div class="hero-hint">Ketuk untuk buka saldo</div>`
+            }
+          </div>
+          <button id="btn-toggle-balance-mod" class="btn-reveal pressable" type="button">
+            ${state.balanceVisible ? SVG.eye : SVG.eyeOff}
+            <span>${state.balanceVisible ? "Sembunyi" : "Ketuk lihat"}</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="sticker card">
+        <div class="card-head">
+          <span class="chip-dashed chip-keuangan">Ringkasan Harian</span>
+          <span class="card-meta">Sumber: LINE Bot</span>
+        </div>
+        <div class="class-list">
+          <div class="class-row">
+            <span class="class-time" style="color:var(--mustard-text); width:76px;">Hari ini</span>
+            <span class="class-name">Pengeluaran tercatat</span>
+            <span class="class-room" style="background:var(--mustard-tint); color:var(--mustard-text);">NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
+          </div>
+          <div class="class-row">
+            <span class="class-time" style="color:var(--mustard-text); width:76px;">Mata uang</span>
+            <span class="class-name">Taiwan Dollar &amp; Rupiah</span>
+            <span class="class-room" style="background:var(--mustard-tint); color:var(--mustard-text);">2 akun</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderJadwal() {
+  const d = state.data;
+  const container = document.getElementById("view-jadwal");
+  container.innerHTML = `
+    ${renderModuleSwitcher("jadwal")}
+    <div class="sub-head">
+      <div>
+        <span class="chip-dashed chip-jadwal">Modul Jadwal</span>
+        <h1 class="sub-title" style="margin-top:6px;">Agenda Hari Ini</h1>
+      </div>
+      <a class="btn-pill btn-matcha pressable" href="#buka-jadwal" data-external="Dashboard Jadwal" style="text-decoration:none;">
+        Buka aplikasi lengkap ${SVG.external}
+      </a>
+    </div>
+
+    <div class="stack-col">
+      <section class="sticker card">
+        <div class="class-list">
+          ${d.jadwal
+            .map(
+              (j) => `
+            <div class="class-row">
+              <span class="class-time" style="width:90px;">${esc(j.start)}–${esc(j.end)}</span>
+              <span class="class-name">${esc(j.title)}</span>
+              <span class="class-room">${esc(j.source)}</span>
+            </div>`
+            )
+            .join("")}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderLainnya() {
+  const container = document.getElementById("view-lainnya");
+  const tiles = [
+    { id: "tugas", chip: "chip-tugas", title: "Tugas Kuliah", sub: "AI Study Team & deadline", btn: "btn-cobalt" },
+    { id: "keuangan", chip: "chip-keuangan", title: "Keuangan", sub: "Saldo NT$ & Rp + jajan hari ini", btn: "btn-mustard" },
+    { id: "jadwal", chip: "chip-jadwal", title: "Jadwal", sub: "Kelas kampus & agenda LINE", btn: "btn-matcha" },
+    { id: "kesehatan", chip: "chip-lentera", title: "Kesehatan Sistem", sub: "Status bot, laptop worker & kuota AI", btn: "btn-tomato" },
+    { id: "pengaturan", chip: "chip-keuangan", title: "Pengaturan", sub: "Tema, biometrik, endpoint & Mode ujian", btn: "btn-cream" }
+  ];
+  container.innerHTML = `
+    <div class="sub-head">
+      <div>
+        <div class="brand-kicker">${SVG.lighthouse} MENU LAINNYA</div>
+        <h1 class="sub-title">Semua Modul &amp; Sistem</h1>
+      </div>
+    </div>
+    <div class="beranda-grid">
+      ${tiles
+        .map(
+          (t) => `
+        <button class="sticker card pressable" data-go="${t.id}" type="button" style="text-align:left; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <span class="chip-dashed ${t.chip}" style="margin-bottom:6px;">${t.title}</span>
+            <div class="card-title">${t.title}</div>
+            <div class="card-meta">${t.sub}</div>
+          </div>
+          <span class="btn-pill ${t.btn}" style="min-height:40px; padding:0 12px;">Buka &rarr;</span>
+        </button>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderKesehatan() {
+  const d = state.data;
+  const container = document.getElementById("view-kesehatan");
+  const okCount = d.system.backends.filter((b) => b.ok).length;
+  container.innerHTML = `
+    ${renderModuleSwitcher("kesehatan")}
+    <div class="sub-head">
+      <div>
+        <span class="chip-dashed chip-keuangan">Kesehatan Sistem</span>
+        <h1 class="sub-title" style="margin-top:6px;">${okCount} dari ${d.system.backends.length} sistem lancar</h1>
+      </div>
+      <span class="status-pill">
+        <span class="dot-status ${d.system.worker_online ? "" : "offline"}"></span>
+        <span>${d.system.worker_online ? "Laptop Online" : "Laptop Offline"} &middot; ${esc(d.system.worker_last_seen)}</span>
+      </span>
+    </div>
+
+    <div class="stack-col">
+      ${d.system.backends
+        .map(
+          (b) => `
+        <article class="sticker card">
+          <div class="card-head">
+            <span class="chip-dashed ${b.ok ? "chip-jadwal" : "chip-lentera"}">${b.ok ? "Lancar" : "Butuh perhatian"}</span>
+            <span class="card-meta">Terakhir jalan: ${esc(b.last_run)}</span>
+          </div>
+          <div class="card-title">${esc(b.name)}</div>
+          ${
+            b.last_error
+              ? `<p style="margin-top:6px; font-size:var(--text-sm); font-weight:700; color:var(--tomato-text);">${esc(b.last_error)}</p>`
+              : `<p class="card-meta" style="margin-top:4px;">Sinkronisasi berjalan normal tanpa error.</p>`
+          }
+        </article>`
+        )
+        .join("")}
+
+      <section class="sticker sticker-alt card">
+        <div class="card-head">
+          <span class="chip-dashed chip-tugas">Kuota AI Gratis</span>
+          <span class="card-meta">Reset harian</span>
+        </div>
+        <div class="stack-col" style="gap:10px;">
+          ${d.system.quota
+            .map((q) => {
+              const pct = Math.min(100, Math.round((q.used / q.limit) * 100));
+              return `
+                <div>
+                  <div class="prog-meta" style="margin-top:0;">
+                    <span>${esc(q.provider)}</span>
+                    <strong>${q.used} / ${q.limit} (${pct}%)</strong>
+                  </div>
+                  <div class="prog-track"><div class="prog-fill fill-mustard" style="width:${pct}%;"></div></div>
+                </div>`;
+            })
+            .join("")}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderPengaturan() {
+  const container = document.getElementById("view-pengaturan");
+  container.innerHTML = `
+    ${renderModuleSwitcher("pengaturan")}
+    <div class="sub-head">
+      <div>
+        <span class="chip-dashed chip-keuangan">Pengaturan Hub</span>
+        <h1 class="sub-title" style="margin-top:6px;">Preferensi &amp; Koneksi</h1>
+      </div>
+    </div>
+
+    <div class="stack-col">
+      <section class="sticker card">
+        <div class="card-head">
+          <span class="chip-dashed chip-keuangan">Tampilan &amp; Fokus</span>
+        </div>
+        <div class="field-label">Tema aplikasi</div>
+        <div class="seg-group" role="radiogroup" aria-label="Pilih tema">
+          <button class="seg-btn pressable ${state.theme === "light" ? "is-active" : ""}" data-set-theme="light" type="button">Terang</button>
+          <button class="seg-btn pressable ${state.theme === "dark" ? "is-active" : ""}" data-set-theme="dark" type="button">Gelap</button>
+          <button class="seg-btn pressable ${state.theme === "auto" ? "is-active" : ""}" data-set-theme="auto" type="button">Otomatis</button>
+        </div>
+
+        <div class="dash-sep"></div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:800;">Mode ujian (Fokus)</div>
+            <div class="card-meta">Redupkan antrean video Lentera di Beranda agar fokus ke kuliah.</div>
+          </div>
+          <button id="toggle-ujian" class="toggle-btn" type="button" aria-pressed="${state.modeUjian}" aria-label="Aktifkan Mode ujian">
+            <span class="toggle-track"><span class="toggle-knob"></span></span>
+          </button>
+        </div>
+
+        <div class="dash-sep"></div>
+
+        <div class="setting-row">
+          <div>
+            <div style="font-weight:800;">Kunci Biometrik</div>
+            <div class="card-meta">Minta satu ketukan biometrik saat membuka Mercusuar.</div>
+          </div>
+          <button id="toggle-bio" class="toggle-btn" type="button" aria-pressed="${state.biometricEnabled}" aria-label="Aktifkan kunci biometrik">
+            <span class="toggle-track"><span class="toggle-knob"></span></span>
+          </button>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button id="btn-lock-now" class="btn-pill btn-tomato pressable" type="button">${SVG.lock} Kunci aplikasi sekarang</button>
+        </div>
+      </section>
+
+      <section class="sticker card">
+        <div class="card-head">
+          <span class="chip-dashed chip-tugas">Koneksi Backend (Mock Lokal)</span>
+          <span class="card-meta">Tidak ada panggilan jaringan asli</span>
+        </div>
+        ${state.backendsConfig
+          .map(
+            (cfg) => `
+          <div style="padding:10px 0; border-bottom:1.5px dashed var(--border-soft);">
+            <div style="font-weight:800; margin-bottom:6px;">${esc(cfg.name)}</div>
+            <div class="field-group">
+              <label class="field-label" for="url-${cfg.id}">URL Web App</label>
+              <input id="url-${cfg.id}" class="field-input" type="url" value="${esc(cfg.url)}" readonly>
+            </div>
+            <div class="field-group" style="margin-bottom:0;">
+              <label class="field-label" for="tok-${cfg.id}">Token Akses</label>
+              <input id="tok-${cfg.id}" class="field-input" type="password" value="${esc(cfg.token)}" readonly>
+            </div>
+          </div>`
+          )
+          .join("")}
+      </section>
+    </div>
+  `;
+}
+
+function renderAll() {
+  if (!state.data) return;
+  document.getElementById("nav-inbox-badge").textContent = String(state.data.inbox.length);
+  document.getElementById("nav-inbox-badge").hidden = state.data.inbox.length === 0;
+
+  renderBeranda();
+  renderInbox();
+  renderTugas();
+  renderLentera();
+  renderKeuangan();
+  renderJadwal();
+  renderLainnya();
+  renderKesehatan();
+  renderPengaturan();
+}
+
+/* ========================================================================
+   Kotak Perintah Sheet & Confetti Burst
+   ======================================================================== */
+function predictRoute(text) {
+  const lower = text.toLowerCase();
+  for (const [route, info] of Object.entries(ROUTE_META)) {
+    if (info.keywords.some((kw) => lower.includes(kw))) {
+      return route;
+    }
+  }
+  return "To-do";
+}
+
+function syncRouteUI(isAuto = false) {
+  const meta = ROUTE_META[state.selectedRoute] || ROUTE_META["Uang"];
+  const predChip = document.getElementById("pred-chip");
+  predChip.className = `chip-dashed ${meta.chipClass}`;
+  predChip.textContent = isAuto
+    ? `${state.selectedRoute} \u00b7 otomatis`
+    : `${state.selectedRoute} \u00b7 dipilih`;
+
+  document.querySelectorAll(".route-chip").forEach((chip) => {
+    chip.classList.toggle("is-selected", chip.dataset.route === state.selectedRoute);
+  });
+  document.getElementById("send-cmd-label").textContent = `Kirim ke ${state.selectedRoute}`;
+}
+
+function openCmdSheet() {
+  document.getElementById("sheet-backdrop").hidden = false;
+  document.getElementById("cmd-sheet").hidden = false;
+  requestAnimationFrame(() => {
+    document.getElementById("sheet-backdrop").classList.add("is-open");
+    document.getElementById("cmd-sheet").classList.add("is-open");
+    document.getElementById("cmd-input").focus();
+  });
+}
+
+function closeCmdSheet() {
+  document.getElementById("sheet-backdrop").classList.remove("is-open");
+  document.getElementById("cmd-sheet").classList.remove("is-open");
+  setTimeout(() => {
+    document.getElementById("sheet-backdrop").hidden = true;
+    document.getElementById("cmd-sheet").hidden = true;
+  }, 240);
+}
+
+function spawnBurst(anchorEl, colorVar) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const rect = anchorEl.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const vectors = [
+    [-34, -26],
+    [32, -28],
+    [-42, 6],
+    [40, 10],
+    [0, -38]
+  ];
+  vectors.forEach(([tx, ty]) => {
+    const dot = document.createElement("span");
+    dot.className = "burst-dot";
+    dot.style.left = `${cx}px`;
+    dot.style.top = `${cy}px`;
+    dot.style.background = colorVar;
+    dot.style.setProperty("--tx", `${tx}px`);
+    dot.style.setProperty("--ty", `${ty}px`);
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 560);
+  });
+}
+
+function submitCommand() {
+  const input = document.getElementById("cmd-input");
+  const raw = input.value.trim();
+  if (!raw) {
+    showToast("Tulis perintah dulu ya!");
+    input.focus();
+    return;
+  }
+
+  const route = state.selectedRoute;
+  const d = state.data;
+  if (route === "To-do") {
+    d.today.todos.unshift({ title: raw, done: false, due: "Baru ditambah" });
+  } else if (route === "Tugas") {
+    d.tugas.unshift({
+      id: `TGS-${405 + d.tugas.length}`,
+      title: raw,
+      course: "Basic Electricity",
+      deadline: "2026-12-08T23:59:00+08:00",
+      status: "queued",
+      qc: "Belum",
+      progress: 5
+    });
+  } else if (route === "Video") {
+    d.lentera.queue.unshift({ title: raw, stage: "Riset topik", progress: 12 });
+  } else if (route === "Uang") {
+    const m = raw.match(/\d+/);
+    const amt = m ? parseInt(m[0], 10) : 50;
+    d.keuangan.spent_today_twd += amt;
+  } else if (route === "Jadwal") {
+    d.jadwal.push({ start: "20:00", end: "21:00", title: raw, source: "Perintah" });
+  }
+
+  const btn = document.getElementById("btn-send-cmd");
+  btn.classList.remove("btn-send-pop");
+  void btn.offsetWidth;
+  btn.classList.add("btn-send-pop");
+  spawnBurst(btn, (ROUTE_META[route] || ROUTE_META["Uang"]).burstColor);
+
+  input.value = "";
+  state.routeLockedByUser = false;
+  renderAll();
+  showToast(`Terkirim ke ${route}!`);
+  setTimeout(closeCmdSheet, 320);
+}
+
+/* ========================================================================
+   Scroll-Hide Floating Bar & Collapsing Command Observer
+   ======================================================================== */
+let cmdObserver = null;
+function observeTopCmd() {
+  if (cmdObserver) cmdObserver.disconnect();
+  const fab = document.getElementById("collapsed-cmd-fab");
+  const topCmd = document.getElementById("top-cmd-bar");
+  if (!topCmd || state.activeView !== "beranda") {
+    fab.classList.remove("is-visible");
+    return;
+  }
+  cmdObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries[0]?.isIntersecting ?? true;
+      fab.classList.toggle("is-visible", !visible);
+    },
+    { threshold: 0.05 }
+  );
+  cmdObserver.observe(topCmd);
+}
+
+let lastScrollY = 0;
+let stopScrollTimer = null;
+window.addEventListener(
+  "scroll",
+  () => {
+    const barWrap = document.getElementById("float-bar-wrap");
+    if (!barWrap || window.innerWidth >= 1024 || !state.unlocked) return;
+    const y = window.scrollY;
+    if (y > lastScrollY && y > 90) {
+      barWrap.classList.add("is-hidden");
+    } else {
+      barWrap.classList.remove("is-hidden");
+    }
+    lastScrollY = y;
+    clearTimeout(stopScrollTimer);
+    stopScrollTimer = setTimeout(() => barWrap.classList.remove("is-hidden"), 900);
+  },
+  { passive: true }
+);
+
+/* ========================================================================
+   Event Delegation & Bootstrap
+   ======================================================================== */
+document.addEventListener("click", (e) => {
+  const goEl = e.target.closest("[data-go]");
+  if (goEl) {
+    navigateTo(goEl.dataset.go);
+    return;
+  }
+
+  const navEl = e.target.closest(".fb-item[data-nav]");
+  if (navEl) {
+    navigateTo(navEl.dataset.nav);
+    return;
+  }
+
+  const todoBtn = e.target.closest(".todo-btn[data-todo-idx]");
+  if (todoBtn) {
+    const idx = Number(todoBtn.dataset.todoIdx);
+    state.data.today.todos[idx].done = !state.data.today.todos[idx].done;
+    renderBeranda();
+    return;
+  }
+
+  if (e.target.closest("#btn-toggle-balance") || e.target.closest("#btn-toggle-balance-mod")) {
+    state.balanceVisible = !state.balanceVisible;
+    renderAll();
+    return;
+  }
+
+  if (
+    e.target.closest("#top-cmd-input-btn") ||
+    e.target.closest("#top-cmd-open-btn") ||
+    e.target.closest("#fb-cmd-btn") ||
+    e.target.closest("#collapsed-cmd-fab")
+  ) {
+    openCmdSheet();
+    return;
+  }
+
+  const resolveBtn = e.target.closest("[data-resolve-inbox]");
+  if (resolveBtn) {
+    const idx = Number(resolveBtn.dataset.resolveInbox);
+    const removed = state.data.inbox.splice(idx, 1)[0];
+    renderAll();
+    showToast(`Beres: ${removed?.action || "item diselesaikan"}`);
+    return;
+  }
+
+  const themeBtn = e.target.closest("[data-set-theme]");
+  if (themeBtn) {
+    applyTheme(themeBtn.dataset.setTheme);
+    renderPengaturan();
+    updateNavHighlight();
+    return;
+  }
+
+  if (e.target.closest("#toggle-ujian")) {
+    state.modeUjian = !state.modeUjian;
+    renderAll();
+    showToast(state.modeUjian ? "Mode ujian aktif — fokus kuliah!" : "Mode ujian dimatikan");
+    return;
+  }
+
+  if (e.target.closest("#toggle-bio")) {
+    state.biometricEnabled = !state.biometricEnabled;
+    renderPengaturan();
+    return;
+  }
+
+  if (e.target.closest("#btn-quick-lock") || e.target.closest("#btn-lock-now")) {
+    setUnlocked(false);
+    return;
+  }
+
+  const extEl = e.target.closest("[data-external]");
+  if (extEl) {
+    e.preventDefault();
+    showToast(`Mode prototipe: membuka ${extEl.dataset.external}`);
+  }
+});
+
+document.getElementById("btn-unlock").addEventListener("click", () => {
+  setUnlocked(true);
+});
+
+document.getElementById("btn-close-sheet").addEventListener("click", closeCmdSheet);
+document.getElementById("sheet-backdrop").addEventListener("click", closeCmdSheet);
+
+document.getElementById("cmd-input").addEventListener("input", (e) => {
+  if (!state.routeLockedByUser) {
+    state.selectedRoute = predictRoute(e.target.value);
+    syncRouteUI(true);
+  }
+});
+
+document.getElementById("route-scroll").addEventListener("click", (e) => {
+  const chip = e.target.closest(".route-chip[data-route]");
+  if (!chip) return;
+  state.selectedRoute = chip.dataset.route;
+  state.routeLockedByUser = true;
+  syncRouteUI(false);
+});
+
+document.querySelectorAll(".example-fill").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById("cmd-input");
+    input.value = btn.dataset.text;
+    state.routeLockedByUser = false;
+    state.selectedRoute = predictRoute(input.value);
+    syncRouteUI(true);
+    input.focus();
+  });
+});
+
+document.getElementById("btn-reset-cmd").addEventListener("click", () => {
+  document.getElementById("cmd-input").value = "";
+  state.routeLockedByUser = false;
+  state.selectedRoute = "Uang";
+  syncRouteUI(true);
+});
+
+document.getElementById("btn-send-cmd").addEventListener("click", submitCommand);
+
+window.addEventListener("resize", updateNavHighlight);
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !document.getElementById("cmd-sheet").hidden) {
+    closeCmdSheet();
+  }
+});
+
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const savedTheme = params.get("theme") || localStorage.getItem("mercusuar_theme") || "light";
+  applyTheme(savedTheme);
+
+  try {
+    state.data = await loadData();
+  } catch (err) {
+    document.body.innerHTML = `<div style="padding:24px; font-family:sans-serif;"><h1>Gagal memuat data</h1><p>${esc(err.message)}</p></div>`;
+    return;
+  }
+
+  if (params.get("revealed") === "1") state.balanceVisible = true;
+  if (params.get("ujian") === "1") state.modeUjian = true;
+
+  const targetScreen = params.get("screen");
+  if (targetScreen === "lock") {
+    setUnlocked(false);
+  } else if (targetScreen) {
+    state.unlocked = true;
+    document.getElementById("screen-lock").hidden = true;
+    document.getElementById("app-shell").hidden = false;
+    navigateTo(targetScreen);
+  } else {
+    setUnlocked(false);
+  }
+
+  if (params.get("sheet") === "perintah") {
+    const input = document.getElementById("cmd-input");
+    input.value = "Beli kopi susu & bento makan siang NT$ 135";
+    state.selectedRoute = predictRoute(input.value);
+    syncRouteUI(true);
+    openCmdSheet();
+  }
+}
+
+init();

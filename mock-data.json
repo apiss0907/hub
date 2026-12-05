@@ -158,22 +158,22 @@
     "worker_last_seen": "Baru saja (19:08 CST)",
     "backends": [
       {
-        "name": "Lentera Studio GAS",
+        "name": "Lentera Studio",
         "ok": true,
         "last_run": "2 menit lalu",
         "last_error": null
       },
       {
-        "name": "AI Study Team GAS",
+        "name": "AI Study Team",
         "ok": true,
         "last_run": "9 menit lalu",
         "last_error": null
       },
       {
-        "name": "Dashboard Pribadi GAS",
+        "name": "Bot Jadwal & Keuangan",
         "ok": false,
-        "last_run": "42 menit lalu",
-        "last_error": "HTTP 429: Quota Sheets baca sementara penuh"
+        "last_run": "Sejak 07:00 CST",
+        "last_error": "Bot jadwal belum jalan sejak 07:00 — antrean sinkronisasi penuh sementara"
       }
     ],
     "quota": [

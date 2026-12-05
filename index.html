@@ -1,0 +1,1349 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mercusuar — Hub Harian Hafidz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700..900;1,9..144,700..900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100dvh;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+      background-size: 16px 16px;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      font-weight: 500;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      touch-action: manipulation;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+    }
+
+    /* ================================================================
+       Sticker Surface & Interactive Press Physics
+       ================================================================ */
+    .sticker {
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker);
+      border-radius: var(--radius-card);
+      background: var(--surface);
+    }
+
+    .sticker-alt {
+      background: var(--surface-alt);
+    }
+
+    .pressable {
+      position: relative;
+      transition:
+        transform var(--dur-release) var(--ease-bounce),
+        box-shadow var(--dur-release) var(--ease-bounce),
+        background-color 140ms ease;
+      will-change: transform;
+    }
+
+    @media (hover: hover) {
+      .pressable:hover {
+        transform: translate(-1px, -1px);
+        box-shadow: var(--shadow-sticker-hover);
+      }
+    }
+
+    .pressable:active,
+    .pressable.is-pressed {
+      transform: translate(4px, 4px) scale(0.97);
+      box-shadow: var(--shadow-sticker-pressed);
+      transition-duration: var(--dur-press);
+      transition-timing-function: ease-out;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker-sm);
+      font-weight: 700;
+      font-size: var(--text-sm);
+      white-space: nowrap;
+    }
+
+    .btn-tomato { background: var(--tomato); color: var(--tomato-ink); }
+    .btn-mustard { background: var(--mustard); color: var(--mustard-ink); }
+    .btn-cobalt { background: var(--cobalt); color: var(--cobalt-ink); }
+    .btn-matcha { background: var(--matcha); color: var(--matcha-ink); }
+    .btn-cream { background: var(--surface-alt); color: var(--ink); }
+
+    .btn-send-pop {
+      animation: send-pop 340ms var(--ease-bounce);
+    }
+    @keyframes send-pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .burst-dot {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-sticker);
+      pointer-events: none;
+      z-index: 120;
+      animation: burst-fly 520ms var(--ease-bounce) forwards;
+    }
+    @keyframes burst-fly {
+      0% { transform: translate(0, 0) scale(0.4); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.1); opacity: 0; }
+    }
+
+    /* ================================================================
+       App Shell & Desktop Rail Layout
+       ================================================================ */
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px calc(108px + env(safe-area-inset-bottom, 0px));
+    }
+
+    @media (min-width: 1024px) {
+      .app-shell {
+        padding: 28px 32px 48px 136px;
+      }
+    }
+
+    .view-panel { display: none; }
+    .view-panel.is-active { display: block; }
+
+    /* ================================================================
+       Screen 1: Lock Screen
+       ================================================================ */
+    .lock-wrap {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 360px;
+      padding: 28px 22px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .lock-emblem {
+      width: 72px;
+      height: 72px;
+      border-radius: 22px;
+      background: var(--tomato);
+      color: var(--tomato-ink);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker);
+      display: grid;
+      place-items: center;
+      transform: rotate(-3deg);
+    }
+
+    .lock-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: var(--text-2xl);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .lock-title em {
+      font-style: italic;
+      color: var(--tomato-text);
+    }
+
+    .lock-sub {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      font-weight: 600;
+      max-width: 26ch;
+    }
+
+    .lock-unlock-btn {
+      width: 100%;
+      min-height: 52px;
+      font-size: var(--text-base);
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .lock-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    /* ================================================================
+       Header & Top Command Bar
+       ================================================================ */
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .brand-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--text-xs);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .greeting {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+    .greeting em {
+      font-style: italic;
+      color: var(--tomato-text);
+    }
+
+    .date-sub {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-sticker);
+      box-shadow: 2px 2px 0 var(--shadow-color);
+      background: var(--surface-alt);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .dot-status {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-sticker);
+      background: var(--matcha);
+      flex-shrink: 0;
+    }
+    .dot-status.offline { background: var(--tomato); }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--surface-alt);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker-sm);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Top Command Bar (Tomato Primary Action) */
+    .cmd-top {
+      background: var(--surface-alt);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker-sm);
+      border-radius: var(--radius-pill);
+      padding: 5px 5px 5px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cmd-top-trigger {
+      flex: 1;
+      min-height: 44px;
+      text-align: left;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================================================================
+       Beranda Grid (Mobile stack -> Desktop 2-column)
+       ================================================================ */
+    .beranda-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .beranda-col {
+      display: contents;
+    }
+    .order-m-1 { order: 1; }
+    .order-m-2 { order: 2; }
+    .order-m-3 { order: 3; }
+    .order-m-4 { order: 4; }
+    .order-m-5 { order: 5; }
+    .order-m-6 { order: 6; }
+
+    @media (min-width: 1024px) {
+      .beranda-grid {
+        grid-template-columns: 1.02fr 0.98fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .beranda-col {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .order-m-1, .order-m-2, .order-m-3, .order-m-4, .order-m-5, .order-m-6 {
+        order: initial;
+      }
+    }
+
+    /* Dashed Module Chips */
+    .chip-dashed {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: var(--text-xs);
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      border: 1.5px dashed currentColor;
+      white-space: nowrap;
+    }
+    .chip-lentera { background: var(--tomato-tint); color: var(--tomato-text); }
+    .chip-tugas { background: var(--cobalt-tint); color: var(--cobalt-text); }
+    .chip-keuangan { background: var(--mustard-tint); color: var(--mustard-text); }
+    .chip-jadwal { background: var(--matcha-tint); color: var(--matcha-text); }
+    .chip-hero { background: #FFF2CC; color: #2B1E16; border-color: #2B1E16; }
+
+    /* Dedicated Urgency Chip (--urgent) */
+    .urgent-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--urgent-bg);
+      color: var(--urgent-fg);
+      border: 1.5px solid var(--urgent-border);
+      font-size: var(--text-xs);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .urgent-chip svg { color: var(--urgent-icon); flex-shrink: 0; }
+    .urgent-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--urgent-pulse);
+      animation: urgent-pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes urgent-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    /* Cards */
+    .card { padding: 15px 16px; }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-meta {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.08rem;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    /* Hero Balance Card (Tomato tilted -1deg) */
+    .hero-balance {
+      background: var(--tomato);
+      color: var(--tomato-ink);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker);
+      border-radius: var(--radius-card);
+      padding: 16px 17px;
+      transform: rotate(-1deg);
+      margin: 2px 2px 4px;
+    }
+    .hero-spent {
+      font-size: var(--text-xs);
+      font-weight: 800;
+      color: #2B1E16;
+      background: rgba(255, 251, 242, 0.72);
+      border: 1.5px solid #2B1E16;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+    }
+    .hero-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .hero-label {
+      font-size: var(--text-xs);
+      font-weight: 800;
+      color: #2B1E16;
+    }
+    .hero-dots {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: var(--text-2xl);
+      letter-spacing: 3px;
+      line-height: 1.1;
+      color: #2B1E16;
+      margin-top: 2px;
+    }
+    .hero-revealed {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 3px;
+    }
+    .hero-twd {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.55rem;
+      line-height: 1.05;
+      color: #2B1E16;
+    }
+    .hero-idr {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1rem;
+      color: #2B1E16;
+    }
+    .hero-hint {
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: #2B1E16;
+      margin-top: 4px;
+    }
+    .btn-reveal {
+      background: #FFFBF2;
+      color: #2B1E16;
+      border: 2px solid #2B1E16;
+      box-shadow: 3px 3px 0 #2B1E16;
+      min-height: 44px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      font-size: var(--text-xs);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Butuh Kamu Compact Preview (Mustard-tinted sticker) */
+    .inbox-preview {
+      background: var(--mustard-tint);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker);
+      border-radius: var(--radius-card);
+      padding: 13px 15px;
+    }
+    .preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .preview-item {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: var(--text-sm);
+    }
+    .preview-src {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--mustard-text);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .preview-txt {
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+
+    /* Classes & To-dos */
+    .class-list { display: flex; flex-direction: column; gap: 7px; }
+    .class-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: var(--text-sm);
+    }
+    .class-time {
+      font-family: var(--font-display);
+      font-weight: 900;
+      color: var(--matcha-text);
+      width: 44px;
+      flex-shrink: 0;
+    }
+    .class-name { font-weight: 700; flex: 1; }
+    .class-room {
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--matcha-tint);
+      color: var(--matcha-text);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+
+    .dash-sep {
+      border-top: 1.5px dashed var(--border-soft);
+      margin: 11px 0;
+    }
+
+    .todo-list { display: flex; flex-direction: column; gap: 4px; }
+    .todo-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 5px 6px;
+      border-radius: var(--radius-sm);
+      text-align: left;
+      width: 100%;
+    }
+    .todo-btn:hover { background: var(--surface-alt); }
+    .chk-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--border-sticker);
+      background: var(--surface-alt);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background-color 150ms ease;
+    }
+    .chk-box svg {
+      opacity: 0;
+      transform: scale(0.4);
+      transition: transform var(--dur-release) var(--ease-bounce), opacity 120ms ease;
+    }
+    .todo-btn.is-done .chk-box {
+      background: var(--matcha);
+      color: #2B1E16;
+    }
+    .todo-btn.is-done .chk-box svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .todo-label {
+      position: relative;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      transition: color 180ms ease;
+    }
+    .todo-label::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 52%;
+      height: 2px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 240ms var(--ease-smooth);
+    }
+    .todo-btn.is-done .todo-label {
+      color: var(--ink-muted);
+    }
+    .todo-btn.is-done .todo-label::after {
+      transform: scaleX(1);
+    }
+
+    /* Progress Bars + Wiggle */
+    .prog-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin: 7px 0 5px;
+    }
+    .prog-meta strong { color: var(--ink); }
+    .prog-track {
+      height: 11px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-alt);
+      border: 2px solid var(--border-sticker);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      border-radius: var(--radius-pill);
+      transform-origin: left center;
+      animation: bar-wiggle var(--dur-progress) var(--ease-bounce);
+    }
+    @keyframes bar-wiggle {
+      0% { transform: scaleX(0.72); }
+      75% { transform: scaleX(1.03); }
+      100% { transform: scaleX(1); }
+    }
+    .fill-cobalt { background: var(--cobalt); }
+    .fill-tomato { background: var(--tomato); }
+    .fill-matcha { background: var(--matcha); }
+    .fill-mustard { background: var(--mustard); }
+
+    /* Latest Lentera Box */
+    .latest-box {
+      margin-top: 11px;
+      padding: 9px 10px;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .thumb-mini {
+      width: 48px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--mustard);
+      color: #2B1E16;
+      border: 2px solid var(--border-sticker);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .latest-kicker {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--tomato-text);
+    }
+    .latest-name { font-size: var(--text-sm); font-weight: 700; }
+
+    /* Mode ujian quiet badge */
+    .ujian-dim {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    /* ================================================================
+       Module / Sub-Screen Header & Switcher
+       ================================================================ */
+    .sub-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .sub-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: var(--text-xl);
+      line-height: 1.1;
+    }
+    .mod-switcher {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+      padding: 2px 2px 8px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .mod-switcher::-webkit-scrollbar { display: none; }
+
+    .mod-tab-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-sticker);
+      background: var(--surface-alt);
+      font-size: var(--text-xs);
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mod-tab-pill.is-active {
+      background: var(--mustard);
+      color: #2B1E16;
+      box-shadow: var(--shadow-sticker-sm);
+    }
+
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    /* ================================================================
+       Screen 6 & 7: Health & Settings Controls
+       ================================================================ */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .field-label {
+      font-size: var(--text-xs);
+      font-weight: 800;
+      color: var(--ink-muted);
+    }
+    .field-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-sticker);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+    }
+
+    /* Bounce Toggle Switch */
+    .toggle-btn {
+      width: 56px;
+      height: 32px;
+      min-height: 44px;
+      padding: 6px 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .toggle-track {
+      width: 54px;
+      height: 30px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-alt);
+      border: 2px solid var(--border-sticker);
+      box-shadow: 2px 2px 0 var(--shadow-color);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      transition: background-color 180ms ease;
+    }
+    .toggle-knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      transition: transform var(--dur-release) var(--ease-bounce);
+    }
+    .toggle-btn[aria-pressed="true"] .toggle-track {
+      background: var(--mustard);
+    }
+    .toggle-btn[aria-pressed="true"] .toggle-knob {
+      background: #2B1E16;
+      transform: translateX(24px);
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+    .seg-btn {
+      min-height: 44px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-sticker);
+      background: var(--surface-alt);
+      font-size: var(--text-xs);
+      font-weight: 800;
+    }
+    .seg-btn.is-active {
+      background: var(--mustard);
+      color: #2B1E16;
+      box-shadow: var(--shadow-sticker-sm);
+    }
+
+    /* ================================================================
+       Floating Pill Bar (Mobile Bottom / Desktop Left Rail)
+       ================================================================ */
+    .float-bar-wrap {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      transition:
+        transform var(--dur-bar) var(--ease-smooth),
+        opacity var(--dur-bar) ease;
+    }
+    .float-bar-wrap.is-hidden {
+      transform: translateY(calc(100% + 28px));
+      opacity: 0;
+    }
+
+    .float-bar {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker);
+      border-radius: var(--radius-pill);
+      padding: 5px 7px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      gap: 3px;
+      position: relative;
+    }
+
+    .nav-highlight {
+      position: absolute;
+      top: 5px;
+      left: 7px;
+      height: 44px;
+      border-radius: var(--radius-pill);
+      background: var(--mustard);
+      border: 2px solid var(--border-sticker);
+      transition:
+        transform var(--dur-release) var(--ease-bounce),
+        width var(--dur-release) var(--ease-bounce),
+        height var(--dur-release) var(--ease-bounce);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .fb-item {
+      position: relative;
+      z-index: 1;
+      min-height: 44px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+    .fb-item svg {
+      transition: transform var(--dur-release) var(--ease-bounce);
+      flex-shrink: 0;
+    }
+    .fb-item.is-active {
+      color: #2B1E16;
+    }
+    .fb-item.is-active svg {
+      transform: translateY(-2px);
+    }
+
+    /* Small screens: show icon + label only for active tab */
+    .fb-label { display: none; }
+    .fb-item.is-active .fb-label { display: inline; }
+    @media (min-width: 560px) {
+      .fb-label { display: inline; }
+    }
+
+    .fb-badge {
+      position: absolute;
+      top: 2px;
+      right: 10px;
+      background: var(--tomato);
+      color: #2B1E16;
+      border: 1.5px solid var(--border-sticker);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      line-height: 1.35;
+    }
+
+    .fb-cmd-slot {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .fb-cmd-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--tomato);
+      color: var(--tomato-ink);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker-sm);
+      display: grid;
+      place-items: center;
+      margin-top: -16px;
+    }
+
+    /* Standalone collapsed Perintah pill when top command scrolls away */
+    .collapsed-cmd-fab {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translate(-50%, 90px) scale(0.85);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 39;
+      transition:
+        transform var(--dur-release) var(--ease-bounce),
+        opacity 180ms ease;
+    }
+    .collapsed-cmd-fab.is-visible {
+      transform: translate(-50%, 0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Desktop >=1024px: Floating Vertical Rail on Left */
+    @media (min-width: 1024px) {
+      .float-bar-wrap {
+        left: 20px;
+        right: auto;
+        bottom: auto;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+      }
+      .float-bar-wrap.is-hidden {
+        transform: translateY(-50%);
+        opacity: 1;
+      }
+      .float-bar {
+        width: 88px;
+        padding: 10px 7px;
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(5, auto);
+        gap: 8px;
+      }
+      .fb-item {
+        flex-direction: column;
+        padding: 8px 4px;
+        min-height: 54px;
+        gap: 3px;
+        font-size: 10.5px;
+      }
+      .fb-label { display: inline; }
+      .fb-badge { top: 4px; right: 12px; }
+      .fb-cmd-btn { margin-top: 0; width: 54px; height: 54px; }
+      .nav-highlight {
+        top: 10px;
+        left: 7px;
+        width: 70px !important;
+        height: 54px;
+      }
+      .collapsed-cmd-fab { display: none; }
+    }
+
+    /* ================================================================
+       Screen 3: Kotak Perintah Bottom Sheet
+       ================================================================ */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--scrim);
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+    .sheet-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cmd-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: 0 auto;
+      max-width: 540px;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+      background-size: 16px 16px;
+      border-top: 2px solid var(--border-sticker);
+      border-left: 2px solid var(--border-sticker);
+      border-right: 2px solid var(--border-sticker);
+      border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+      box-shadow: 0 -6px 0 var(--shadow-color);
+      padding: 10px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+      z-index: 80;
+      transform: translateY(105%);
+      transition: transform var(--dur-release) var(--ease-bounce);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cmd-sheet.is-open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 44px;
+      height: 5px;
+      border-radius: var(--radius-pill);
+      background: var(--border-soft);
+      margin: 0 auto;
+    }
+
+    .cmd-box {
+      background: var(--surface-alt);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker);
+      border-radius: 20px;
+      padding: 12px 13px;
+    }
+    .cmd-textarea {
+      width: 100%;
+      min-height: 56px;
+      border: none;
+      background: transparent;
+      resize: none;
+      font-size: var(--text-base);
+      font-weight: 700;
+      color: var(--ink);
+      outline: none;
+    }
+    .cmd-textarea::placeholder { color: var(--ink-muted); font-weight: 600; }
+
+    .pred-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 9px;
+      border-top: 1.5px dashed var(--border-soft);
+      font-size: var(--text-xs);
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    /* Fix #6: ONE horizontally scrollable row (no wrapping) */
+    .route-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 8px;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+    }
+    .route-scroll::-webkit-scrollbar { display: none; }
+
+    .route-chip {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--border-sticker);
+      background: var(--surface);
+      font-size: var(--text-sm);
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .route-chip.is-selected {
+      background: var(--mustard);
+      color: #2B1E16;
+      box-shadow: var(--shadow-sticker-sm);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate(-50%, -120px);
+      z-index: 110;
+      background: var(--urgent-bg);
+      color: var(--urgent-fg);
+      border: 2px solid var(--border-sticker);
+      box-shadow: var(--shadow-sticker-sm);
+      border-radius: var(--radius-pill);
+      padding: 10px 16px;
+      font-size: var(--text-sm);
+      font-weight: 700;
+      transition: transform var(--dur-release) var(--ease-bounce);
+      white-space: nowrap;
+    }
+    .toast.is-shown {
+      transform: translate(-50%, 0);
+    }
+
+    /* ================================================================
+       Reduced Motion Accessibility
+       ================================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .pressable:hover { transform: none; }
+      .pressable:active,
+      .pressable.is-pressed {
+        transform: none;
+        box-shadow: var(--shadow-sticker-pressed);
+      }
+      .fb-item.is-active svg { transform: none; }
+      .burst-dot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Screen 1: Lock Screen -->
+  <section id="screen-lock" class="lock-wrap" aria-label="Layar kunci">
+    <div class="sticker lock-card">
+      <div class="lock-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v2M4.5 5.5l1.5 1.5M19.5 5.5L18 7M9 21h6M10 9h4l1 12H9l1-12zM8 9h8"/>
+        </svg>
+      </div>
+      <h1 class="lock-title">Halo, <em>Hafidz</em></h1>
+      <p class="lock-sub">Mercusuar terkunci. Satu ketukan biometrik untuk melihat jadwal, saldo, dan antrean hari ini.</p>
+      <button id="btn-unlock" class="btn-pill btn-tomato pressable lock-unlock-btn" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+        Buka dengan Biometrik
+      </button>
+      <div class="lock-meta">
+        <span class="chip-dashed chip-lentera">Lentera</span>
+        <span class="chip-dashed chip-tugas">Study Team</span>
+        <span class="chip-dashed chip-keuangan">Keuangan</span>
+        <span class="chip-dashed chip-jadwal">Jadwal</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Authenticated App Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Screen 2: Beranda "Hari ini" -->
+    <main id="view-beranda" class="view-panel" aria-label="Beranda Hari ini"></main>
+
+    <!-- Screen 4: Kotak masuk "Butuh kamu" -->
+    <main id="view-inbox" class="view-panel" aria-label="Kotak masuk Butuh kamu"></main>
+
+    <!-- Screen 5: Module Views (Tugas, Lentera, Keuangan, Jadwal) + Lainnya -->
+    <main id="view-tugas" class="view-panel" aria-label="Modul Tugas"></main>
+    <main id="view-lentera" class="view-panel" aria-label="Modul Lentera"></main>
+    <main id="view-keuangan" class="view-panel" aria-label="Modul Keuangan"></main>
+    <main id="view-jadwal" class="view-panel" aria-label="Modul Jadwal"></main>
+    <main id="view-lainnya" class="view-panel" aria-label="Menu Lainnya"></main>
+
+    <!-- Screen 6: Kesehatan Sistem -->
+    <main id="view-kesehatan" class="view-panel" aria-label="Kesehatan sistem"></main>
+
+    <!-- Screen 7: Pengaturan -->
+    <main id="view-pengaturan" class="view-panel" aria-label="Pengaturan"></main>
+
+    <!-- Collapsed Command FAB (appears on Beranda mid-scroll when top command hides) -->
+    <button id="collapsed-cmd-fab" class="btn-pill btn-tomato pressable collapsed-cmd-fab" type="button" aria-label="Buka kotak perintah">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+      <span>Perintah</span>
+    </button>
+
+    <!-- Floating Pill Navigation Bar / Desktop Left Rail -->
+    <nav id="float-bar-wrap" class="float-bar-wrap" aria-label="Navigasi utama">
+      <div id="float-bar" class="float-bar">
+        <div id="nav-highlight" class="nav-highlight" aria-hidden="true"></div>
+
+        <button class="fb-item is-active" data-nav="beranda" type="button" aria-label="Hari ini">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span class="fb-label">Hari ini</span>
+        </button>
+
+        <button class="fb-item" data-nav="inbox" type="button" aria-label="Butuh kamu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span class="fb-label">Butuh</span>
+          <span id="nav-inbox-badge" class="fb-badge">3</span>
+        </button>
+
+        <div class="fb-cmd-slot">
+          <button id="fb-cmd-btn" class="fb-cmd-btn pressable" type="button" aria-label="Buka kotak perintah">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+          </button>
+        </div>
+
+        <button class="fb-item" data-nav="lentera" type="button" aria-label="Lentera">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <span class="fb-label">Lentera</span>
+        </button>
+
+        <button class="fb-item" data-nav="lainnya" type="button" aria-label="Lainnya">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+          <span class="fb-label">Lainnya</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Screen 3: Kotak Perintah Bottom Sheet -->
+  <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+  <section id="cmd-sheet" class="cmd-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sub-head" style="margin-bottom:0;">
+      <h2 id="sheet-title" class="sub-title">Kotak Perintah</h2>
+      <button id="btn-close-sheet" class="icon-btn pressable" type="button" aria-label="Tutup kotak perintah">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="cmd-box">
+      <label for="cmd-input" class="sr-only">Tulis perintahmu</label>
+      <textarea id="cmd-input" class="cmd-textarea" placeholder="Ketik apa saja... mis. &quot;Beli kopi NT$ 65&quot; atau &quot;Ide Rajar: cara kerja WiFi&quot;"></textarea>
+      <div class="pred-row">
+        <span>Terdeteksi otomatis ke:</span>
+        <span id="pred-chip" class="chip-dashed chip-keuangan">Uang &middot; siap</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="field-label" style="margin-bottom:6px;">Tujuan (geser &amp; ketuk untuk ubah):</div>
+      <div id="route-scroll" class="route-scroll" role="radiogroup" aria-label="Pilih tujuan perintah">
+        <button class="route-chip pressable" data-route="Tugas" type="button">Tugas</button>
+        <button class="route-chip pressable" data-route="Video" type="button">Video</button>
+        <button class="route-chip pressable is-selected" data-route="Uang" type="button">Uang</button>
+        <button class="route-chip pressable" data-route="Jadwal" type="button">Jadwal</button>
+        <button class="route-chip pressable" data-route="To-do" type="button">To-do</button>
+      </div>
+    </div>
+
+    <div class="sticker" style="padding: 10px 12px; border-radius: 16px; border-style: dashed; box-shadow: none;">
+      <div class="field-label" style="margin-bottom:6px;">Contoh cepat (ketuk untuk isi):</div>
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <button class="example-fill" data-text="Beli kopi susu &amp; bento NT$ 135" type="button" style="text-align:left; font-size:12px; font-weight:600; min-height:32px;">
+          <span class="chip-dashed chip-keuangan" style="padding:1px 7px;">Uang</span> &ldquo;Beli kopi susu &amp; bento NT$ 135&rdquo;
+        </button>
+        <button class="example-fill" data-text="Buat draft HW4 Op-Amp sebelum besok jam 8" type="button" style="text-align:left; font-size:12px; font-weight:600; min-height:32px;">
+          <span class="chip-dashed chip-tugas" style="padding:1px 7px;">Tugas</span> &ldquo;Buat draft HW4 Op-Amp sebelum besok jam 8&rdquo;
+        </button>
+        <button class="example-fill" data-text="Ide video Rajar: kenapa kabel bawah laut tahan gigitan hiu?" type="button" style="text-align:left; font-size:12px; font-weight:600; min-height:32px;">
+          <span class="chip-dashed chip-lentera" style="padding:1px 7px;">Video</span> &ldquo;Ide video Rajar: kenapa kabel bawah laut tahan gigitan hiu?&rdquo;
+        </button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center;">
+      <button id="btn-reset-cmd" class="btn-pill btn-cream pressable" type="button">Reset</button>
+      <button id="btn-send-cmd" class="btn-pill btn-tomato pressable" type="button" style="flex:1; min-height:48px;">
+        <span id="send-cmd-label">Kirim ke Uang</span>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.4L20.5 10l-6.4 1.6L12 18l-2.1-6.4L3.5 10l6.4-1.6L12 2z"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <script src="./app.js"></script>
+</body>
+</html>

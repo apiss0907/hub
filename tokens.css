@@ -1,0 +1,199 @@
+/* ==========================================================================
+   Mercusuar Design System — tokens.css
+   Milk Cream & Espresso Sticker-Book Palette (Light + Dark + Auto)
+   WCAG AA verified (>= 4.5:1 text contrast on all pairs).
+   Never uses pure #FFFFFF or pure #000000.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  --text-xs: 0.6875rem;   /* 11px */
+  --text-sm: 0.75rem;     /* 12px */
+  --text-base: 0.875rem;  /* 14px */
+  --text-md: 1rem;        /* 16px */
+  --text-lg: 1.25rem;     /* 20px */
+  --text-xl: 1.5rem;      /* 24px */
+  --text-2xl: 1.875rem;   /* 30px */
+
+  /* Spacing scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Radii */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-card: 22px;
+  --radius-sheet: 26px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 80ms;
+  --dur-release: 280ms;
+  --dur-bar: 240ms;
+  --dur-progress: 520ms;
+
+  /* Light Mode Palette — Milk Cream & Espresso */
+  --bg: #FAF3E3;
+  --dot: #D9C7A3;
+  --surface: #F1E4C8;
+  --surface-alt: #FFFBF2;
+  --ink: #2B1E16;
+  --ink-muted: #6B5444;
+  --border-soft: #D9C7A3;
+  --border-sticker: #2B1E16;
+  --shadow-color: #2B1E16;
+  --scrim: rgba(43, 30, 22, 0.56);
+  --focus-ring: #2F5BFF;
+
+  /* Sticker Shadows */
+  --shadow-sticker-sm: 3px 3px 0 var(--shadow-color);
+  --shadow-sticker: 4px 4px 0 var(--shadow-color);
+  --shadow-sticker-hover: 5px 5px 0 var(--shadow-color);
+  --shadow-sticker-pressed: 0 0 0 var(--shadow-color);
+
+  /* Brand & Module Accents (Raw fills + AA-compliant paired inks/tints) */
+  /* Lentera = Tomato Pop */
+  --tomato: #FF5A36;
+  --tomato-ink: #2B1E16;        /* 5.21:1 on #FF5A36 */
+  --tomato-tint: #FFE5DE;
+  --tomato-text: #9E2207;       /* 6.52:1 on tint, 5.73+ on Milk Cream */
+
+  /* Keuangan = Mustard */
+  --mustard: #FFC23D;
+  --mustard-ink: #2B1E16;       /* 10.03:1 on #FFC23D */
+  --mustard-tint: #FFF2CC;
+  --mustard-text: #734A00;      /* 6.95:1 on tint, 6.23+ on Milk Cream */
+
+  /* Tugas = Cobalt */
+  --cobalt: #2F5BFF;
+  --cobalt-ink: #FFFBF2;        /* 5.01:1 on #2F5BFF */
+  --cobalt-tint: #E6ECFF;
+  --cobalt-text: #193BB8;       /* 7.55:1 on tint, 6.96+ on Milk Cream */
+
+  /* Jadwal = Matcha */
+  --matcha: #8CC26B;
+  --matcha-ink: #2B1E16;        /* 7.73:1 on #8CC26B */
+  --matcha-tint: #EAF5E2;
+  --matcha-text: #295212;       /* 8.08:1 on tint, 7.23+ on Milk Cream */
+
+  /* Dedicated Deadline Urgency Token (--urgent) */
+  --urgent-bg: #2B1E16;
+  --urgent-fg: #FAF3E3;         /* 14.61:1 */
+  --urgent-icon: #FFC23D;
+  --urgent-border: #2B1E16;
+  --urgent-pulse: #FF5A36;
+
+  /* Semantic Status */
+  --ok-bg: #EAF5E2;
+  --ok-fg: #295212;
+  --warn-bg: #FFF2CC;
+  --warn-fg: #734A00;
+  --err-bg: #FFE5DE;
+  --err-fg: #9E2207;
+}
+
+/* Dark Mode — Espresso & Warm Cocoa (never pure black #000000) */
+:root[data-theme="dark"] {
+  --bg: #2B1E16;
+  --dot: #4A3528;
+  --surface: #3A2A20;
+  --surface-alt: #463327;
+  --ink: #FAF3E3;
+  --ink-muted: #D9C7A3;
+  --border-soft: #5A4232;
+  --border-sticker: #5A4232;
+  --shadow-color: #160E09;
+  --scrim: rgba(22, 14, 9, 0.76);
+  --focus-ring: #FFC23D;
+
+  --tomato: #FF5A36;
+  --tomato-ink: #2B1E16;
+  --tomato-tint: #522920;
+  --tomato-text: #FF9C85;       /* >= 6.1:1 on #3A2A20 & #522920 */
+
+  --mustard: #FFC23D;
+  --mustard-ink: #2B1E16;
+  --mustard-tint: #4B3917;
+  --mustard-text: #FFD573;      /* >= 9.5:1 on #3A2A20 */
+
+  --cobalt: #2F5BFF;
+  --cobalt-ink: #FFFBF2;
+  --cobalt-tint: #24305E;
+  --cobalt-text: #A8BCFF;       /* >= 6.5:1 on #3A2A20 & #24305E */
+
+  --matcha: #8CC26B;
+  --matcha-ink: #2B1E16;
+  --matcha-tint: #2B3F21;
+  --matcha-text: #B0E291;       /* >= 8.0:1 on #3A2A20 & #2B3F21 */
+
+  --urgent-bg: #1B120C;
+  --urgent-fg: #FAF3E3;
+  --urgent-icon: #FFC23D;
+  --urgent-border: #5A4232;
+  --urgent-pulse: #FF5A36;
+
+  --ok-bg: #2B3F21;
+  --ok-fg: #B0E291;
+  --warn-bg: #4B3917;
+  --warn-fg: #FFD573;
+  --err-bg: #522920;
+  --err-fg: #FF9C85;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #2B1E16;
+    --dot: #4A3528;
+    --surface: #3A2A20;
+    --surface-alt: #463327;
+    --ink: #FAF3E3;
+    --ink-muted: #D9C7A3;
+    --border-soft: #5A4232;
+    --border-sticker: #5A4232;
+    --shadow-color: #160E09;
+    --scrim: rgba(22, 14, 9, 0.76);
+    --focus-ring: #FFC23D;
+
+    --tomato-tint: #522920;
+    --tomato-text: #FF9C85;
+    --mustard-tint: #4B3917;
+    --mustard-text: #FFD573;
+    --cobalt-tint: #24305E;
+    --cobalt-text: #A8BCFF;
+    --matcha-tint: #2B3F21;
+    --matcha-text: #B0E291;
+
+    --urgent-bg: #1B120C;
+    --urgent-fg: #FAF3E3;
+    --urgent-icon: #FFC23D;
+    --urgent-border: #5A4232;
+    --urgent-pulse: #FF5A36;
+
+    --ok-bg: #2B3F21;
+    --ok-fg: #B0E291;
+    --warn-bg: #4B3917;
+    --warn-fg: #FFD573;
+    --err-bg: #522920;
+    --err-fg: #FF9C85;
+  }
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms;
+    --dur-release: 0ms;
+    --dur-bar: 0ms;
+    --dur-progress: 0ms;
+  }
+}
