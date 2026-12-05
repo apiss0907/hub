@@ -1,0 +1,8 @@
+# Rahasia — jangan pernah di-commit
+config*.json
+!mock-data.json
+*.key
+.env
+kunci*
+node_modules/
+.DS_Store
