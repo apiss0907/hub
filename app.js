@@ -3,15 +3,25 @@
    Single data entry point: loadData() reading ./mock-data.json
    ========================================================================== */
 
+const MODULE_URLS = {
+  lentera: "https://apiss0907.github.io/lentera/lentera.html",
+  tugas: "https://apiss0907.github.io/ai-study-team/",
+  keuangan: "https://apiss0907.github.io/dashboard/",
+  jadwal: "https://apiss0907.github.io/dashboard/"
+};
+
 const state = {
   data: null,
   unlocked: false,
+  lockMode: "bio", // "bio" | "pin"
+  pinEntry: "",
   activeView: "beranda",
   balanceVisible: false,
   modeUjian: false,
   biometricEnabled: true,
   theme: "light", // "light" | "dark" | "auto"
   selectedRoute: "Uang",
+  routeConfidence: 92,
   routeLockedByUser: false,
   backendsConfig: [
     { id: "lentera", name: "Lentera Studio", url: "https://script.google.com/macros/s/demo-lentera/exec", token: "ltr_demo_••••••••94a" },
@@ -108,10 +118,74 @@ function applyTheme(theme) {
   localStorage.setItem("mercusuar_theme", theme);
 }
 
+function setLockMode(mode) {
+  state.lockMode = mode;
+  state.pinEntry = "";
+  const bioPane = document.getElementById("lock-bio-pane");
+  const pinPane = document.getElementById("lock-pin-pane");
+  if (bioPane && pinPane) {
+    bioPane.hidden = mode !== "bio";
+    pinPane.hidden = mode !== "pin";
+  }
+  renderPinDots();
+}
+
+function renderPinDots(errorMsg = "") {
+  const dots = document.querySelectorAll("#pin-dots-row .pin-dot");
+  dots.forEach((dot, idx) => {
+    const filled = idx < state.pinEntry.length;
+    dot.classList.toggle("is-filled", filled);
+    dot.textContent = filled ? "\u2022" : "";
+  });
+  const errEl = document.getElementById("pin-error-msg");
+  if (errEl) errEl.textContent = errorMsg;
+}
+
+function triggerWrongPin() {
+  const row = document.getElementById("pin-dots-row");
+  state.pinEntry = "";
+  renderPinDots("PIN salah — coba lagi");
+  if (row) {
+    row.classList.remove("is-wrong");
+    void row.offsetWidth;
+    row.classList.add("is-wrong");
+    setTimeout(() => row.classList.remove("is-wrong"), 420);
+  }
+}
+
+function handlePinInput(val) {
+  if (val === "clear") {
+    state.pinEntry = "";
+    renderPinDots("");
+    return;
+  }
+  if (val === "back") {
+    state.pinEntry = state.pinEntry.slice(0, -1);
+    renderPinDots("");
+    return;
+  }
+  if (!/^\d$/.test(val) || state.pinEntry.length >= 6) return;
+  state.pinEntry += val;
+  renderPinDots("");
+  if (state.pinEntry.length === 6) {
+    if (state.pinEntry === "000000") {
+      setTimeout(triggerWrongPin, 90);
+    } else {
+      setTimeout(() => {
+        state.pinEntry = "";
+        setUnlocked(true);
+      }, 120);
+    }
+  }
+}
+
 function setUnlocked(unlocked) {
   state.unlocked = unlocked;
   document.getElementById("screen-lock").hidden = unlocked;
   document.getElementById("app-shell").hidden = !unlocked;
+  if (!unlocked) {
+    setLockMode("bio");
+  }
   if (unlocked) {
     renderAll();
     updateNavHighlight();
@@ -183,6 +257,20 @@ function renderModuleSwitcher(current) {
         .join("")}
     </div>
   `;
+}
+
+function renderDailySpendingBox(k) {
+  const twd = Number(k.spent_today_twd || 0);
+  const idr = Number(k.spent_today_idr || 0);
+  const lines = [];
+  if (twd > 0) lines.push(`<div class="hero-spent-line">NT$ ${fmtNumber(twd)}</div>`);
+  if (idr > 0) lines.push(`<div class="hero-spent-line">Rp ${fmtNumber(idr)}</div>`);
+  if (lines.length === 0) lines.push(`<div class="hero-spent-line">NT$ 0</div>`);
+  return `
+    <div class="hero-spent-box" aria-label="Pengeluaran hari ini">
+      <div class="hero-spent-kicker">Keluar hari ini</div>
+      ${lines.join("")}
+    </div>`;
 }
 
 function renderBeranda() {
@@ -271,9 +359,9 @@ function renderBeranda() {
 
         <!-- Hero Balance Card (Tomato tilted -1deg; hidden by default; 2 separate lines when revealed) -->
         <section class="hero-balance order-m-2" aria-label="Ringkasan keuangan">
-          <div class="card-head" style="margin-bottom:4px;">
+          <div class="card-head" style="margin-bottom:4px; align-items:flex-start;">
             <span class="chip-dashed chip-hero">Keuangan</span>
-            <span class="hero-spent">Keluar hari ini: NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
+            ${renderDailySpendingBox(d.keuangan)}
           </div>
           <div class="hero-body">
             <div>
@@ -462,7 +550,7 @@ function renderTugas() {
         <span class="chip-dashed chip-tugas">Modul Tugas &middot; AI Study Team</span>
         <h1 class="sub-title" style="margin-top:6px;">Daftar Tugas Kuliah</h1>
       </div>
-      <a class="btn-pill btn-cobalt pressable" href="#buka-study-team" data-external="AI Study Team" style="text-decoration:none;">
+      <a class="btn-pill btn-cobalt pressable" href="${esc(MODULE_URLS.tugas)}" style="text-decoration:none;">
         Buka aplikasi lengkap ${SVG.external}
       </a>
     </div>
@@ -506,7 +594,7 @@ function renderLentera() {
         <span class="chip-dashed chip-lentera">Modul Lentera &middot; Channel Rajar</span>
         <h1 class="sub-title" style="margin-top:6px;">Studio Video</h1>
       </div>
-      <a class="btn-pill btn-tomato pressable" href="#buka-lentera" data-external="Lentera Studio" style="text-decoration:none;">
+      <a class="btn-pill btn-tomato pressable" href="${esc(MODULE_URLS.lentera)}" style="text-decoration:none;">
         Buka aplikasi lengkap ${SVG.external}
       </a>
     </div>
@@ -555,16 +643,16 @@ function renderKeuangan() {
         <span class="chip-dashed chip-keuangan">Modul Keuangan</span>
         <h1 class="sub-title" style="margin-top:6px;">Dompet NT$ &amp; Rupiah</h1>
       </div>
-      <a class="btn-pill btn-mustard pressable" href="#buka-keuangan" data-external="Dashboard Keuangan" style="text-decoration:none;">
+      <a class="btn-pill btn-mustard pressable" href="${esc(MODULE_URLS.keuangan)}" style="text-decoration:none;">
         Buka aplikasi lengkap ${SVG.external}
       </a>
     </div>
 
     <div class="stack-col">
       <section class="hero-balance" style="transform:none;">
-        <div class="card-head">
+        <div class="card-head" style="align-items:flex-start;">
           <span class="chip-dashed chip-hero">Saldo Gabungan</span>
-          <span class="hero-spent">Keluar hari ini: NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
+          ${renderDailySpendingBox(d.keuangan)}
         </div>
         <div class="hero-body">
           <div>
@@ -591,11 +679,24 @@ function renderKeuangan() {
           <span class="card-meta">Sumber: LINE Bot</span>
         </div>
         <div class="class-list">
-          <div class="class-row">
-            <span class="class-time" style="color:var(--mustard-text); width:76px;">Hari ini</span>
-            <span class="class-name">Pengeluaran tercatat</span>
-            <span class="class-room" style="background:var(--mustard-tint); color:var(--mustard-text);">NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
-          </div>
+          ${
+            Number(d.keuangan.spent_today_twd || 0) > 0
+              ? `<div class="class-row">
+                  <span class="class-time" style="color:var(--mustard-text); width:76px;">Hari ini</span>
+                  <span class="class-name">Pengeluaran NT$</span>
+                  <span class="class-room" style="background:var(--mustard-tint); color:var(--mustard-text);">NT$ ${fmtNumber(d.keuangan.spent_today_twd)}</span>
+                </div>`
+              : ""
+          }
+          ${
+            Number(d.keuangan.spent_today_idr || 0) > 0
+              ? `<div class="class-row">
+                  <span class="class-time" style="color:var(--mustard-text); width:76px;">Hari ini</span>
+                  <span class="class-name">Pengeluaran Rupiah</span>
+                  <span class="class-room" style="background:var(--mustard-tint); color:var(--mustard-text);">Rp ${fmtNumber(d.keuangan.spent_today_idr)}</span>
+                </div>`
+              : ""
+          }
           <div class="class-row">
             <span class="class-time" style="color:var(--mustard-text); width:76px;">Mata uang</span>
             <span class="class-name">Taiwan Dollar &amp; Rupiah</span>
@@ -617,7 +718,7 @@ function renderJadwal() {
         <span class="chip-dashed chip-jadwal">Modul Jadwal</span>
         <h1 class="sub-title" style="margin-top:6px;">Agenda Hari Ini</h1>
       </div>
-      <a class="btn-pill btn-matcha pressable" href="#buka-jadwal" data-external="Dashboard Jadwal" style="text-decoration:none;">
+      <a class="btn-pill btn-matcha pressable" href="${esc(MODULE_URLS.jadwal)}" style="text-decoration:none;">
         Buka aplikasi lengkap ${SVG.external}
       </a>
     </div>
@@ -833,23 +934,43 @@ function renderAll() {
 /* ========================================================================
    Kotak Perintah Sheet & Confetti Burst
    ======================================================================== */
+/**
+ * Single route predictor -> { route, confidence }.
+ * Local keyword rules for instant UX; can call a backend classifier when confidence < 60.
+ */
 function predictRoute(text) {
-  const lower = text.toLowerCase();
+  const lower = text.trim().toLowerCase();
+  if (!lower) return { route: "Uang", confidence: 92 };
+
+  const strongTerms = ["nt$", "twd", "rupiah", "rajar", "lentera", "op-amp", "c++", "hw4", "electricity"];
+  let bestRoute = "To-do";
+  let bestScore = 0;
+
   for (const [route, info] of Object.entries(ROUTE_META)) {
-    if (info.keywords.some((kw) => lower.includes(kw))) {
-      return route;
+    const hits = info.keywords.filter((kw) => lower.includes(kw));
+    let score = hits.length * 32;
+    if (hits.some((kw) => strongTerms.includes(kw))) score += 28;
+    if (score > bestScore) {
+      bestScore = score;
+      bestRoute = route;
     }
   }
-  return "To-do";
+
+  if (bestScore === 0) return { route: "To-do", confidence: 42 };
+  if (bestScore < 50) return { route: bestRoute, confidence: 55 };
+  return { route: bestRoute, confidence: Math.min(96, 62 + Math.round(bestScore / 3)) };
 }
 
 function syncRouteUI(isAuto = false) {
   const meta = ROUTE_META[state.selectedRoute] || ROUTE_META["Uang"];
   const predChip = document.getElementById("pred-chip");
-  predChip.className = `chip-dashed ${meta.chipClass}`;
-  predChip.textContent = isAuto
-    ? `${state.selectedRoute} \u00b7 otomatis`
-    : `${state.selectedRoute} \u00b7 dipilih`;
+  const unsure = isAuto && state.routeConfidence < 60;
+  predChip.className = unsure ? "chip-dashed chip-unsure" : `chip-dashed ${meta.chipClass}`;
+  predChip.textContent = unsure
+    ? `Yakin? \u00b7 ${state.selectedRoute} (${state.routeConfidence}%)`
+    : isAuto
+      ? `${state.selectedRoute} \u00b7 ${state.routeConfidence}% yakin`
+      : `${state.selectedRoute} \u00b7 dipilih`;
 
   document.querySelectorAll(".route-chip").forEach((chip) => {
     chip.classList.toggle("is-selected", chip.dataset.route === state.selectedRoute);
@@ -929,7 +1050,11 @@ function submitCommand() {
   } else if (route === "Uang") {
     const m = raw.match(/\d+/);
     const amt = m ? parseInt(m[0], 10) : 50;
-    d.keuangan.spent_today_twd += amt;
+    if (/\brp\b|rupiah/i.test(raw)) {
+      d.keuangan.spent_today_idr = Number(d.keuangan.spent_today_idr || 0) + amt;
+    } else {
+      d.keuangan.spent_today_twd = Number(d.keuangan.spent_today_twd || 0) + amt;
+    }
   } else if (route === "Jadwal") {
     d.jadwal.push({ start: "20:00", end: "21:00", title: raw, source: "Perintah" });
   }
@@ -1063,16 +1188,17 @@ document.addEventListener("click", (e) => {
     setUnlocked(false);
     return;
   }
-
-  const extEl = e.target.closest("[data-external]");
-  if (extEl) {
-    e.preventDefault();
-    showToast(`Mode prototipe: membuka ${extEl.dataset.external}`);
-  }
 });
 
 document.getElementById("btn-unlock").addEventListener("click", () => {
   setUnlocked(true);
+});
+
+document.getElementById("btn-use-pin").addEventListener("click", () => setLockMode("pin"));
+document.getElementById("btn-use-bio").addEventListener("click", () => setLockMode("bio"));
+document.getElementById("pin-pad").addEventListener("click", (e) => {
+  const key = e.target.closest(".pin-key[data-pin]");
+  if (key) handlePinInput(key.dataset.pin);
 });
 
 document.getElementById("btn-close-sheet").addEventListener("click", closeCmdSheet);
@@ -1080,7 +1206,9 @@ document.getElementById("sheet-backdrop").addEventListener("click", closeCmdShee
 
 document.getElementById("cmd-input").addEventListener("input", (e) => {
   if (!state.routeLockedByUser) {
-    state.selectedRoute = predictRoute(e.target.value);
+    const pred = predictRoute(e.target.value);
+    state.selectedRoute = pred.route;
+    state.routeConfidence = pred.confidence;
     syncRouteUI(true);
   }
 });
@@ -1089,6 +1217,7 @@ document.getElementById("route-scroll").addEventListener("click", (e) => {
   const chip = e.target.closest(".route-chip[data-route]");
   if (!chip) return;
   state.selectedRoute = chip.dataset.route;
+  state.routeConfidence = 100;
   state.routeLockedByUser = true;
   syncRouteUI(false);
 });
@@ -1098,7 +1227,9 @@ document.querySelectorAll(".example-fill").forEach((btn) => {
     const input = document.getElementById("cmd-input");
     input.value = btn.dataset.text;
     state.routeLockedByUser = false;
-    state.selectedRoute = predictRoute(input.value);
+    const pred = predictRoute(input.value);
+    state.selectedRoute = pred.route;
+    state.routeConfidence = pred.confidence;
     syncRouteUI(true);
     input.focus();
   });
@@ -1108,6 +1239,7 @@ document.getElementById("btn-reset-cmd").addEventListener("click", () => {
   document.getElementById("cmd-input").value = "";
   state.routeLockedByUser = false;
   state.selectedRoute = "Uang";
+  state.routeConfidence = 92;
   syncRouteUI(true);
 });
 
@@ -1117,6 +1249,11 @@ window.addEventListener("resize", updateNavHighlight);
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !document.getElementById("cmd-sheet").hidden) {
     closeCmdSheet();
+    return;
+  }
+  if (!state.unlocked && state.lockMode === "pin") {
+    if (/^\d$/.test(e.key)) handlePinInput(e.key);
+    else if (e.key === "Backspace") handlePinInput("back");
   }
 });
 
@@ -1138,6 +1275,14 @@ async function init() {
   const targetScreen = params.get("screen");
   if (targetScreen === "lock") {
     setUnlocked(false);
+    if (params.get("pin") === "1") {
+      setLockMode("pin");
+      state.pinEntry = "123";
+      renderPinDots("");
+    } else if (params.get("pin") === "wrong") {
+      setLockMode("pin");
+      triggerWrongPin();
+    }
   } else if (targetScreen) {
     state.unlocked = true;
     document.getElementById("screen-lock").hidden = true;
@@ -1149,8 +1294,11 @@ async function init() {
 
   if (params.get("sheet") === "perintah") {
     const input = document.getElementById("cmd-input");
-    input.value = "Beli kopi susu & bento makan siang NT$ 135";
-    state.selectedRoute = predictRoute(input.value);
+    const sample = params.get("cmd") || "Beli kopi susu & bento makan siang NT$ 135";
+    input.value = sample;
+    const pred = predictRoute(input.value);
+    state.selectedRoute = pred.route;
+    state.routeConfidence = pred.confidence;
     syncRouteUI(true);
     openCmdSheet();
   }
