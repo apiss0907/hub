@@ -43,7 +43,7 @@ Acuan bentuk data: KONTRAK_API.md.
 **B. Sisi hub (bisa jalan paralel dengan A, diuji pakai balasan tiruan)**
 - [x] 3.8 Tahan data kosong: Beranda tidak crash kalau tugas kosong / video terbaru null (bug yang sudah dibuktikan) — diperbaiki 6 Des (Beranda + modul Lentera; diuji dengan tugas [] / latest null di localhost)
 - [x] 3.9 Adaptor di `loadData()`: panggil 3 `ringkasan` paralel (POST body string tanpa header khusus), batas waktu, pemetaan error (unauthorized / sibuk / tanpa `v` = belum di-deploy) — `hubapi.js` (`callBackend`, `loadRingkasan`; 13 tes di tests/test-hubapi.js). Belum dipanggil dari `loadData()`: itu digabung dengan pemetaan di 3.10
-- [ ] 3.10 Ubah balasan → skema tampilan (tugas, antrean Lentera, jadwal, to-do, saldo, kartu Kesehatan); status `waiting_quota` & `jedaSemua` ikut tampil
+- [x] 3.10 Ubah balasan → skema tampilan (tugas, antrean Lentera, jadwal, to-do, saldo, kartu Kesehatan); status `waiting_quota` & `jedaSemua` ikut tampil — `hubmap.js` (6 tes) + `loadData()` kini memakai data asli kalau ada koneksi tersimpan, data contoh kalau belum ada; diuji di localhost dengan backend tiruan. Belum diuji ke backend asli (3.16)
 - [ ] 3.11 `butuhKamu` tiga sistem digabung jadi satu daftar "Perlu kamu"
 - [ ] 3.12 Satu sistem gagal → yang lain tetap tampil; sistem belum diisi koneksinya → "belum tersambung" (bukan data contoh); pita "Mode demo" hanya muncul kalau semuanya demo
 - [ ] 3.13 Cache hasil terakhir untuk offline + label "terakhir diperbarui" (saldo ikut tersimpan, tidak terenkripsi — putuskan: oke / sembunyikan saldo dari cache)

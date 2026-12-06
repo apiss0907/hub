@@ -41,6 +41,14 @@ const ROUTE_META = {
  * Swap this function later to connect real Apps Script backends.
  */
 async function loadData() {
+  // Ada koneksi tersimpan → data asli dari 3 backend (paralel); belum ada sama sekali → data contoh.
+  const conn = Sec.getConn();
+  if (Object.values(conn).some((c) => c.url && c.token)) {
+    const hasil = await HubApi.loadRingkasan((u, o) => fetch(u, o), conn);
+    const data = HubMap.mapRingkasan(hasil, new Date());
+    data.live = true;
+    return data;
+  }
   const res = await fetch("./mock-data.json", { cache: "no-store" });
   if (!res.ok) {
     throw new Error("Gagal memuat mock-data.json (" + res.status + ")");
@@ -68,6 +76,7 @@ function num(n) {
 }
 
 function fmtNumber(n) {
+  if (n === null || n === undefined) return "—";
   return Number(n || 0).toLocaleString("id-ID");
 }
 
@@ -80,6 +89,7 @@ function getGreetingWord() {
 }
 
 function formatCountdown(isoDate) {
+  if (!isoDate) return { label: "Tanpa deadline", overdue: false };
   const target = new Date(isoDate);
   const ref = new Date();
   const diffHours = Math.round((target - ref) / 3600000);
@@ -386,6 +396,8 @@ function renderBeranda() {
     working: "Lagi dikerjain",
     needs_answer: "Butuh jawabanmu",
     queued: "Di antrean",
+    waiting_laptop: "Menunggu laptop",
+    waiting_quota: "Menunggu kuota AI",
     done: "Selesai",
     failed: "Gagal"
   };
@@ -563,7 +575,7 @@ function renderBeranda() {
             <div class="prog-track">
               <div class="prog-fill fill-tomato" style="width:${pct(lenteraLead.progress)}%;"></div>
             </div>`
-              : `<div class="card-meta">Tidak ada antrean video saat ini.</div>`
+              : `<div class="card-meta">${d.lentera.jedaSemua ? "Semua kerja Lentera sedang dijeda." : "Tidak ada antrean video saat ini."}</div>`
           }
           <div class="latest-box">
             <div class="thumb-mini" aria-hidden="true">${SVG.play}</div>
@@ -638,6 +650,8 @@ function renderTugas() {
     working: "Lagi dikerjain",
     needs_answer: "Butuh jawaban",
     queued: "Di antrean",
+    waiting_laptop: "Menunggu laptop",
+    waiting_quota: "Menunggu kuota AI",
     done: "Selesai",
     failed: "Gagal"
   };
@@ -919,12 +933,13 @@ function renderKesehatan() {
         <div class="stack-col" style="gap:10px;">
           ${d.system.quota
             .map((q) => {
-              const pct = Math.min(100, Math.round((q.used / q.limit) * 100));
+              const lim = num(q.limit);
+              const pct = lim ? Math.min(100, Math.round((q.used / lim) * 100)) : 0;
               return `
                 <div>
                   <div class="prog-meta" style="margin-top:0;">
                     <span>${esc(q.provider)}</span>
-                    <strong>${num(q.used)} / ${num(q.limit)} (${pct}%)</strong>
+                    <strong>${num(q.used)}${lim ? ` / ${lim} (${pct}%)` : " terpakai"}</strong>
                   </div>
                   <div class="prog-track"><div class="prog-fill fill-mustard" style="width:${pct}%;"></div></div>
                 </div>`;
@@ -1466,6 +1481,7 @@ async function init() {
     return;
   }
 
+  if (state.data.live) { const r = document.querySelector(".demo-ribbon"); if (r) r.remove(); }
   if (isDevParam(params, "revealed")) state.balanceVisible = true;
   if (isDevParam(params, "ujian")) state.modeUjian = true;
 
