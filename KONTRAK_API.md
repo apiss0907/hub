@@ -144,6 +144,8 @@ perintah                  │                       tugas→AI Study · video→
 - Token: tiap backend memakai token yang sudah ada. Tiga bot Dashboard (Keuangan, Schedule, List) belum punya token → masing-masing diberi satu properti baru (`HUB_TOKEN`, ≥20 karakter). Itu rahasia baru, hanya di Script Properties Router dan backend itu.
 - Proses lama (AI Study, render Lentera): balas cepat "Diterima, lagi dikerjain"; hasilnya di-push belakangan oleh backend.
 - Foto/PDF soal ditunda (bot AI Study sekarang pun hanya teks).
+- **Aturan keselamatan (6 Des, setelah insiden uji):** backend tidak boleh menyimpan teks bebas sebagai data penting karena tebakan Router bisa salah. AI Study: jawaban untuk Director hanya lewat `jawab <teks>` atau `#tag <teks>`; teks lain = `dipahami:false`. Bot LINE lama (teks bebas = jawaban) tidak diubah.
+- AI Study lewat `aksi=line` belum bisa **membuat** tugas baru dari teks (hanya `status`, `hasil`, `result <nama>`, `help`, jawab). "Tugas baru" lewat Router butuh perintah tambahan nanti.
 
 ### 4b. Router: dua jalan masuk
 
