@@ -94,6 +94,7 @@
     return out;
   }
 
-  const api = { mapRingkasan, tanggalTw, relatif };
+  const pesanKode = (kode, pesan) => PESAN[kode] || pesan || "Gagal";
+  const api = { mapRingkasan, tanggalTw, relatif, pesanKode };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.HubMap = api;
 })(typeof self !== "undefined" ? self : this);

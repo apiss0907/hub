@@ -1066,6 +1066,7 @@ function renderPengaturan() {
         <div id="conn-msg" class="card-meta" role="status" style="margin-top:10px;"></div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
           <button id="btn-save-conn" class="btn-pill btn-tomato pressable" type="button">Simpan koneksi</button>
+          <button id="btn-test-conn" class="btn-pill pressable" type="button">Tes koneksi</button>
           <button id="btn-import-conn" class="btn-pill pressable" type="button">Ambil dari aplikasi lain</button>
         </div>
       </section>
@@ -1366,6 +1367,11 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  if (e.target.closest("#btn-test-conn")) {
+    testConnections(e.target.closest("#btn-test-conn"));
+    return;
+  }
+
   if (e.target.closest("#btn-import-conn")) {
     const n = Sec.importFromApps();
     renderPengaturan();
@@ -1397,6 +1403,37 @@ async function toggleBiometric() {
     showToast("Dibatalkan atau gagal");
   }
   renderPengaturan();
+}
+
+// Tes memakai isi kolom yang sedang tampil (belum perlu disimpan), lewat aksi=status (murah, tidak mengubah apa pun).
+async function testConnections(btn) {
+  const msg = document.getElementById("conn-msg");
+  const conn = {};
+  for (const f of CONN_FIELDS) {
+    conn[f.id] = { url: document.getElementById(`url-${f.id}`).value.trim(), token: document.getElementById(`tok-${f.id}`).value.trim() };
+    if (conn[f.id].url && !Sec.validUrl(conn[f.id].url)) {
+      msg.textContent = `URL ${f.name} harus berbentuk https://script.google.com/macros/s/…/exec`;
+      return;
+    }
+  }
+  btn.disabled = true;
+  msg.textContent = "Menguji…";
+  try {
+    const baris = await Promise.all(CONN_FIELDS.map(async (f) => {
+      const t0 = performance.now();
+      const r = await HubApi.callBackend((u, o) => fetch(u, o), f.id, conn, "status");
+      const dtk = ((performance.now() - t0) / 1000).toFixed(1).replace(".", ",");
+      if (!r.ok) return `${f.name}: ✗ ${HubMap.pesanKode(r.kode, r.pesan)}`;
+      const st = r.data || {};
+      const extra = st.error ? `ada masalah (${st.error})` : "lancar";
+      const w = st.worker ? (st.worker.online ? ", laptop online" : ", laptop offline") : "";
+      return `${f.name}: ✓ ${extra}${w} · ${dtk} dtk`;
+    }));
+    msg.innerText = baris.join("\n");
+    msg.style.whiteSpace = "pre-line";
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function saveConnections() {
