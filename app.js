@@ -155,6 +155,8 @@ function updateLockText() {
     cancel.hidden = !(state.changingPin || state.gate);
     cancel.textContent = state.gate ? "Batal, saldo tetap tersembunyi" : "Batal ganti PIN";
   }
+  const back = document.getElementById("btn-lock-back");
+  if (back) back.hidden = !(state.changingPin || state.gate);
   const bioSub = document.querySelector("#lock-bio-pane .lock-sub");
   if (bioSub) bioSub.textContent = "Buka saldo dengan biometrik. Jadwal, tugas, dan antrean tidak perlu dikunci.";
 }
@@ -1508,6 +1510,7 @@ document.getElementById("btn-cancel-change").addEventListener("click", () => {
   navigateTo("pengaturan");
 });
 
+document.getElementById("btn-lock-back").addEventListener("click", () => document.getElementById("btn-cancel-change").click());
 document.getElementById("btn-use-pin").addEventListener("click", () => { state.lockStep = "pin"; setLockMode("pin"); });
 document.getElementById("btn-use-bio").addEventListener("click", () => setLockMode("bio"));
 document.getElementById("pin-pad").addEventListener("click", (e) => {
