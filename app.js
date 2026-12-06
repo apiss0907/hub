@@ -372,8 +372,10 @@ function renderBeranda() {
   const activeTugas =
     d.tugas.find((t) => t.status === "working") ||
     d.tugas.find((t) => t.status === "needs_answer") ||
-    d.tugas[0];
-  const cd = formatCountdown(activeTugas.deadline);
+    d.tugas[0] ||
+    null;
+  const cd = activeTugas ? formatCountdown(activeTugas.deadline) : null;
+  const latest = d.lentera.latest || null;
 
   const lenteraLead = d.lentera.queue[0];
   const okCount = d.system.backends.filter((b) => b.ok).length;
@@ -519,10 +521,13 @@ function renderBeranda() {
           <div class="card-head">
             <span class="chip-dashed chip-tugas">Tugas &middot; Study Team</span>
             <span class="urgent-chip">
-              ${cd.overdue ? `<span class="urgent-dot" aria-hidden="true"></span>` : SVG.clock}
-              <span>${esc(cd.label)}</span>
+              ${cd && cd.overdue ? `<span class="urgent-dot" aria-hidden="true"></span>` : SVG.clock}
+              <span>${esc(cd ? cd.label : "—")}</span>
             </span>
           </div>
+          ${
+            activeTugas
+              ? `
           <div class="card-title">${esc(activeTugas.title)}</div>
           <div class="card-meta">${esc(activeTugas.course)} &middot; ${d.tugas.length} tugas aktif</div>
           <div class="prog-meta">
@@ -531,7 +536,9 @@ function renderBeranda() {
           </div>
           <div class="prog-track">
             <div class="prog-fill fill-cobalt" style="width:${pct(activeTugas.progress)}%;"></div>
-          </div>
+          </div>`
+              : `<div class="card-meta">Tidak ada tugas aktif.</div>`
+          }
           <div style="margin-top:10px; display:flex; justify-content:flex-end;">
             <button class="btn-pill btn-cream pressable" data-go="tugas" type="button" style="min-height:38px; font-size:11.5px;">Buka modul Tugas &rarr;</button>
           </div>
@@ -562,7 +569,7 @@ function renderBeranda() {
             <div class="thumb-mini" aria-hidden="true">${SVG.play}</div>
             <div>
               <div class="latest-kicker">Terbaru selesai</div>
-              <div class="latest-name">${esc(d.lentera.latest.title)} &middot; ${esc(d.lentera.latest.duration)}</div>
+              <div class="latest-name">${latest ? esc(latest.title) + (latest.duration ? " &middot; " + esc(latest.duration) : "") : "Belum ada video selesai"}</div>
             </div>
           </div>
         </section>
@@ -695,13 +702,13 @@ function renderLentera() {
       <section class="sticker sticker-alt card">
         <div class="card-head">
           <span class="chip-dashed chip-lentera">Terbaru Selesai</span>
-          <span class="card-meta">Durasi ${esc(d.lentera.latest.duration)}</span>
+          <span class="card-meta">${d.lentera.latest && d.lentera.latest.duration ? "Durasi " + esc(d.lentera.latest.duration) : ""}</span>
         </div>
         <div class="latest-box" style="margin-top:0;">
           <div class="thumb-mini" aria-hidden="true">${SVG.play}</div>
           <div>
             <div class="latest-kicker">Siap tayang di Rajar</div>
-            <div class="latest-name">${esc(d.lentera.latest.title)}</div>
+            <div class="latest-name">${d.lentera.latest ? esc(d.lentera.latest.title) : "Belum ada video selesai"}</div>
           </div>
         </div>
       </section>
