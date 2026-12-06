@@ -23,6 +23,7 @@ Pelaku: [Lu] = Hafidz, [Gw] = Claude, [AG] = Antigravity.
 - [x] Gabung branch desain-hub ke main, review kode Antigravity
 - [x] Amankan semua teks dari data (escape ${t.title}, ${t.label}, ${t.sub}, dll.)
 - [x] Kunci asli: WebAuthn (sidik jari HP / Windows Hello) + cadangan PIN 6 digit yang disimpan sebagai hash, bukan teks biasa
+  - Diubah 6 Des (permintaan Hafidz): aplikasi terbuka tanpa kunci; PIN/biometrik hanya diminta untuk membuka saldo. Tombol mata → layar PIN/biometrik (bisa dibatalkan); "Kunci" = sembunyikan saldo lagi
 - [x] Setting koneksi tersimpan (URL /exec + token per sistem) dan bisa dipakai bersama aplikasi lain di apiss0907.github.io
 - [x] Jadikan PWA: manifest, service worker, ikon, bisa dibuka offline
 - [ ] Buat repo publik apiss0907/hub + GitHub Pages (tanpa rahasia), tes di HP [Lu pasang di HP] → dikerjakan di langkah 3.17–3.18

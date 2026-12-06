@@ -140,7 +140,7 @@ function applyTheme(theme) {
 
 const LOCK_TEXT = {
   pin: "Masukkan PIN 6 digit.",
-  setup: "Buat PIN 6 digit untuk mengunci Mercusuar di perangkat ini.",
+  setup: "Buat PIN 6 digit untuk mengamankan saldo di perangkat ini.",
   confirm: "Ketik ulang PIN yang sama.",
   "change-old": "Masukkan PIN lama dulu."
 };
@@ -151,7 +151,12 @@ function updateLockText() {
   const useBio = document.getElementById("btn-use-bio");
   if (useBio) useBio.hidden = !(state.lockStep === "pin" && Sec.hasBio());
   const cancel = document.getElementById("btn-cancel-change");
-  if (cancel) cancel.hidden = !state.changingPin;
+  if (cancel) {
+    cancel.hidden = !(state.changingPin || state.gate);
+    cancel.textContent = state.gate ? "Batal, saldo tetap tersembunyi" : "Batal ganti PIN";
+  }
+  const bioSub = document.querySelector("#lock-bio-pane .lock-sub");
+  if (bioSub) bioSub.textContent = "Buka saldo dengan biometrik. Jadwal, tugas, dan antrean tidak perlu dikunci.";
 }
 
 function setLockMode(mode) {
@@ -256,6 +261,7 @@ async function handlePinInput(val) {
 // Tentukan tampilan layar kunci: buat PIN (pertama kali), biometrik, atau PIN
 function showLockScreen() {
   state.unlocked = false;
+  state.gate = false;
   state.balanceVisible = false;
   state.changingPin = false;
   state.pendingPin = "";
@@ -270,6 +276,20 @@ function showLockScreen() {
   }
 }
 
+// Aplikasi terbuka tanpa kunci; hanya saldo yang butuh PIN/biometrik.
+function mintaBukaSaldo() {
+  showLockScreen();
+  state.gate = true;
+  updateLockText();
+}
+function batalBukaSaldo() {
+  state.gate = false;
+  document.getElementById("screen-lock").hidden = true;
+  document.getElementById("app-shell").hidden = false;
+  state.unlocked = true;
+  renderAll();
+}
+
 function startChangePin() {
   showLockScreen();
   state.changingPin = true;
@@ -282,13 +302,19 @@ function tampilkanGagalMuat(err) {
 }
 
 async function setUnlocked(unlocked) {
-  if (!unlocked) { showLockScreen(); return; }
+  if (!unlocked) {
+    // "Kunci" = sembunyikan saldo lagi; aplikasi lain tetap terbuka
+    state.balanceVisible = false;
+    if (state.unlocked) renderAll();
+    return;
+  }
   if (!state.data) {
-    // Data masih dimuat di latar belakang (backend bisa lambat): layar kunci tidak perlu menunggu
-    showToast("Memuat data…");
+    // Data masih dimuat (backend bisa lambat): layar "Memuat…" tampil dulu
     try { await state.ready; } catch (err) { tampilkanGagalMuat(err); return; }
   }
   state.unlocked = true;
+  if (state.gate) { state.balanceVisible = true; state.gate = false; }   // PIN/biometrik lolos → saldo terbuka
+  document.getElementById("screen-loading").hidden = true;
   document.getElementById("screen-lock").hidden = true;
   document.getElementById("app-shell").hidden = false;
   renderAll();
@@ -453,7 +479,7 @@ function renderBeranda() {
           <span class="dot-status ${d.system.worker_online ? "" : "offline"}"></span>
           <span>${d.system.worker_online ? "Laptop Online" : "Laptop Offline"}</span>
         </button>
-        <button id="btn-quick-lock" class="icon-btn pressable" type="button" aria-label="Kunci aplikasi" title="Kunci layar">
+        <button id="btn-quick-lock" class="icon-btn pressable" type="button" aria-label="Sembunyikan saldo" title="Sembunyikan saldo">
           ${SVG.lock}
         </button>
       </div>
@@ -518,7 +544,7 @@ function renderBeranda() {
                 <div class="hero-hint">Terbuka &middot; ketuk sembunyi untuk privasi</div>`
                   : `
                 <div class="hero-dots">&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div>
-                <div class="hero-hint">Terkunci &middot; Aman dari intip</div>`
+                <div class="hero-hint">Tersembunyi &middot; Ketuk lihat, minta PIN / biometrik</div>`
               }
             </div>
             <button id="btn-toggle-balance" class="btn-reveal pressable" type="button" aria-pressed="${state.balanceVisible}">
@@ -1042,7 +1068,7 @@ function renderPengaturan() {
         </div>
 
         <div style="margin-top:10px;">
-          <button id="btn-lock-now" class="btn-pill btn-tomato pressable" type="button">${SVG.lock} Kunci aplikasi sekarang</button>
+          <button id="btn-lock-now" class="btn-pill btn-tomato pressable" type="button">${SVG.lock} Sembunyikan saldo sekarang</button>
           <button id="btn-change-pin" class="btn-pill pressable" type="button" style="margin-left:8px;">Ganti PIN</button>
         </div>
       </section>
@@ -1313,8 +1339,8 @@ document.addEventListener("click", (e) => {
   }
 
   if (e.target.closest("#btn-toggle-balance") || e.target.closest("#btn-toggle-balance-mod")) {
-    state.balanceVisible = !state.balanceVisible;
-    renderAll();
+    if (state.balanceVisible) { state.balanceVisible = false; renderAll(); }
+    else mintaBukaSaldo();
     return;
   }
 
@@ -1474,6 +1500,7 @@ document.getElementById("btn-unlock").addEventListener("click", async () => {
 });
 
 document.getElementById("btn-cancel-change").addEventListener("click", () => {
+  if (state.gate) { batalBukaSaldo(); return; }
   state.changingPin = false;
   state.lockStep = "pin";
   setUnlocked(true);
@@ -1564,18 +1591,12 @@ async function init() {
   if (isDevParam(params, "revealed")) state.balanceVisible = true;
   if (isDevParam(params, "ujian")) state.modeUjian = true;
 
-  // Parameter layar hanya untuk uji lokal (screenshot); di versi online selalu mulai dari layar kunci
+  // Aplikasi langsung terbuka (tanpa kunci). Parameter layar hanya untuk uji lokal.
   const isDev = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
   const targetScreen = isDev ? params.get("screen") : null;
-  if (targetScreen && targetScreen !== "lock") {
-    try { await state.ready; } catch (err) { tampilkanGagalMuat(err); return; }
-    state.unlocked = true;
-    document.getElementById("screen-lock").hidden = true;
-    document.getElementById("app-shell").hidden = false;
-    navigateTo(targetScreen);
-  } else {
-    showLockScreen();
-  }
+  await setUnlocked(true);                       // menunggu data (layar "Memuat…") lalu menampilkan app
+  if (targetScreen && targetScreen !== "lock") navigateTo(targetScreen);
+  else if (targetScreen === "lock") mintaBukaSaldo();
 
   if (isDev && params.get("sheet") === "perintah") {
     const input = document.getElementById("cmd-input");

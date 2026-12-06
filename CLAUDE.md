@@ -30,7 +30,7 @@ Hub memakai `mercusuar.pin`, `mercusuar.bio`, `mercusuar.fail`, `mercusuar.conn`
 - `buka-hub.bat` → jalankan di http://localhost:8080 (python -m http.server). Parameter uji `?screen=...` hanya aktif di localhost.
 
 ## Status (5 Des 2026)
-- Tahap 0 keamanan selesai. Tahap 2 (hub v0) selesai di lokal: kunci PIN+biometrik, koneksi tersimpan, escape data, PWA.
+- Tahap 0 keamanan selesai. Tahap 2 (hub v0) selesai di lokal: kunci PIN+biometrik (sejak 6 Des hanya untuk membuka saldo, bukan seluruh aplikasi), koneksi tersimpan, escape data, PWA.
 - Belum online: rencananya repo publik `apiss0907/hub` + GitHub Pages SETELAH prototipe lokal oke.
 - Berikutnya: Tahap 3 — kontrak API bersama (aksi=status, ringkasan, line) di ketiga backend, lalu `loadData()` ambil data asli.
 

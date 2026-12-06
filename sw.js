@@ -1,6 +1,6 @@
 // Mercusuar service worker: simpan kerangka aplikasi supaya bisa dibuka cepat / saat offline.
 // Permintaan ke Apps Script (data pribadi) TIDAK disimpan di sini dan selalu lewat jaringan.
-const CACHE = "mercusuar-v4";
+const CACHE = "mercusuar-v5";
 const SHELL = ["./", "./index.html", "./tokens.css", "./security.js", "./hubapi.js", "./hubmap.js", "./app.js", "./mock-data.json",
   "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
