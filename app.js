@@ -1255,6 +1255,11 @@ function submitCommand() {
 
   const route = state.selectedRoute;
   const d = state.data;
+  if (d.live) {
+    // Belum ada pintu kirim ke backend (Tahap 5). Jangan pura-pura terkirim: teks dipertahankan supaya bisa disalin.
+    showToast("Belum bisa mengirim dari sini. Catat lewat LINE atau aplikasinya dulu.");
+    return;
+  }
   if (route === "To-do") {
     d.today.todos.unshift({ title: raw, done: false, due: "Baru ditambah" });
   } else if (route === "Tugas") {
