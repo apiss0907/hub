@@ -51,7 +51,7 @@ Acuan bentuk data: KONTRAK_API.md.
 - [ ] 3.15 Uji ketahanan: token salah, URL salah, backend lambat, JSON rusak, data kosong, teks aneh (cek `esc()`)
 
 **C. Sambung ke yang asli**
-- [ ] 3.16 Tes di localhost ke 3 backend asli (cek CORS, token, waktu respons) [Gw; Lu isi koneksi di hub]
+- [x] 3.16 Tes di localhost ke 3 backend asli (cek CORS, token, waktu respons) [Gw; Lu isi koneksi di hub] — dites 6 Des dari localhost: 3 backend membalas ok tanpa masalah CORS (Lentera 2,3 dtk, AI Study 3,3 dtk, Dashboard 6,2 dtk; paralel total 2,9 dtk); semua tampilan render tanpa error. Dashboard paling lambat
 - [ ] 3.17 Buat repo publik `apiss0907/hub` + GitHub Pages (tanpa rahasia; .gitignore config*.json) [Gw siapkan, Lu push/aktifkan]
 - [ ] 3.18 Pasang di HP (Add to Home Screen), tes kunci PIN/biometrik + offline di https [Lu]
 - [ ] 3.19 Beranda "Hari ini" tampil data asli — **hub v1 selesai** [Lu tes]
