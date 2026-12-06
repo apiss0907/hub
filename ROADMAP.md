@@ -53,6 +53,8 @@ Acuan bentuk data: KONTRAK_API.md.
 **C. Sambung ke yang asli**
 - [x] 3.16 Tes di localhost ke 3 backend asli (cek CORS, token, waktu respons) [Gw; Lu isi koneksi di hub] — dites 6 Des dari localhost: 3 backend membalas ok tanpa masalah CORS (Lentera 2,3 dtk, AI Study 3,3 dtk, Dashboard 6,2 dtk; paralel total 2,9 dtk); semua tampilan render tanpa error. Dashboard paling lambat
 - [ ] 3.17 Buat repo publik `apiss0907/hub` + GitHub Pages (tanpa rahasia; .gitignore config*.json) [Gw siapkan, Lu push/aktifkan]
+  - [x] Disiapkan 6 Des: pindai rahasia di semua file terlacak (0 temuan), `.nojekyll` ada, jalur relatif, README diperbarui
+  - [ ] [Lu] buat repo kosong `apiss0907/hub` di GitHub, `git remote add` + `git push`, aktifkan Pages (Settings → Pages → main / root)
 - [ ] 3.18 Pasang di HP (Add to Home Screen), tes kunci PIN/biometrik + offline di https [Lu]
 - [ ] 3.19 Beranda "Hari ini" tampil data asli — **hub v1 selesai** [Lu tes]
 
