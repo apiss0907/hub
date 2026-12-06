@@ -62,7 +62,7 @@ Acuan bentuk data: KONTRAK_API.md.
 
 ## Tahap 4 — Satu peluncur worker [Gw]
 - [x] 4.1 Catat cara start sekarang: `worker.py` (Lentera), `worker.js` + `start.cmd` (AI Study); pastikan tidak ada yang bentrok — dicatat 6 Des: Lentera = `python worker.py` dijalankan manual di jendela cmd (tidak ada autostart); AI Study = `ai-study-worker.vbs` di folder Startup (node tersembunyi). Tidak ada yang dobel (proses `python` ganda = launcher + anaknya)
-- [x] 4.2 Satu peluncur (Task Scheduler / folder Startup) yang menyalakan keduanya saat login, restart sendiri kalau mati — dibuat `peluncur/` (peluncur.ps1, workers.json, pasang.ps1, README). Diuji dengan worker palsu: nyala otomatis, restart saat mati, jeda kalau mati >5x/10 mnt, satu peluncur saja, tidak dobel dengan worker yang sudah jalan. BELUM DIPASANG ke Startup — [Lu] jalankan `pasang.ps1`
+- [x] 4.2 Satu peluncur (Task Scheduler / folder Startup) yang menyalakan keduanya saat login, restart sendiri kalau mati — dibuat `peluncur/` (peluncur.ps1, workers.json, pasang.ps1, README). Diuji dengan worker palsu: nyala otomatis, restart saat mati, jeda kalau mati >5x/10 mnt, satu peluncur saja, tidak dobel dengan worker yang sudah jalan. Dipasang ke Startup 6 Des 17:42 (`pasang.ps1`; `ai-study-worker.vbs` lama dinonaktifkan, bisa dikembalikan dengan `-Copot`). Dijalankan sekali: mengadopsi worker yang sudah jalan tanpa dobel
 - [x] 4.3 Hub membaca `worker.online` dari `status` (kartu "Laptop Online" + Kesehatan sistem jadi asli, bukan contoh) — sudah berlaku sejak 3.10: pil "Laptop Online" dan Kesehatan membaca `worker` dari `aksi=status` Lentera/AI Study (bukan data contoh)
 - [ ] 4.4 Uji: restart laptop, tutup worker paksa, matikan wifi → hub menampilkan status yang benar [Lu]
 
