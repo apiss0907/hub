@@ -30,5 +30,12 @@ let p=0, f=0; const tes = async (n, fn) => { try { await fn(); console.log('  âœ
   assert.deepStrictEqual([g.hasil.lentera.ok,g.hasil.study.ok,g.hasil.personal.ok],[true,false,false]);
   const g2=cacheGabung(st,{personal:{ok:false,kode:'jaringan'}}); assert.strictEqual(g2.hasil.personal.data.keuangan,null); assert.deepStrictEqual(g2.hasil.personal.data.todo,[1,2]);
  });
+ await tes('cacheInstan: null tanpa cache; sistem tanpa simpanan = memuat; tanpa koneksi = belum_tersambung', async()=>{
+  const { cacheInstan, cacheSimpan } = require('../hubapi.js'); const mem={}; const st={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=v;}};
+  assert.strictEqual(cacheInstan(st,conn),null);
+  cacheSimpan(st,{lentera:{ok:true,data:{antrean:[]}}},'2026-12-06T10:00:00Z');
+  const r=cacheInstan(st,{lentera:conn.lentera,study:conn.study,personal:{url:'',token:''}});
+  assert.deepStrictEqual([r.lentera.ok,r.study.kode,r.personal.kode],[true,'memuat','belum_tersambung']);
+ });
  console.log(`\n${p} passed, ${f} failed`); process.exit(f?1:0);
 })();

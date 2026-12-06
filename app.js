@@ -425,6 +425,7 @@ function safeHref(u) {
 function renderSistemBanner() {
   const d = state.data;
   if (!d.live) return "";
+  if (d.memperbarui) return `<section class="sticker card" role="status" style="margin-bottom:12px;"><div class="card-meta">Memperbarui data… (yang tampil dari simpanan terakhir; saldo menyusul)</div></section>`;
   const nama = { lentera: "Lentera", study: "AI Study Team", personal: "Dashboard" };
   const baris = Object.keys(nama).filter((id) => sysNote(id) || (d.stale && d.stale[id])).map((id) => {
     const teks = sysNote(id) || `Offline — data terakhir diperbarui ${HubMap.relatif(d.stale[id], new Date())}` + (id === "personal" ? " (saldo disembunyikan)" : "");
@@ -1580,14 +1581,23 @@ async function init() {
   const savedTheme = params.get("theme") || localStorage.getItem("mercusuar_theme") || "light";
   applyTheme(savedTheme);
 
-  // Muat data di latar belakang; layar kunci tampil langsung
+  // Tampilkan isi terakhir yang tersimpan seketika (kalau ada), lalu segarkan dari backend di latar belakang.
+  const conn = Sec.getConn();
+  const instan = Object.values(conn).some((c) => c.url && c.token) ? HubApi.cacheInstan(localStorage, conn) : null;
+  if (instan) {
+    state.data = HubMap.mapRingkasan(instan, new Date());
+    state.data.live = true;
+    state.data.memperbarui = true;
+    const r = document.querySelector(".demo-ribbon"); if (r) r.remove();
+  }
   state.ready = loadData().then((d) => {
+    const sudahTampil = !!state.data;
     state.data = d;
     if (d.live) { const r = document.querySelector(".demo-ribbon"); if (r) r.remove(); }
+    if (sudahTampil && state.unlocked) { renderAll(); document.getElementById("nav-inbox-badge").hidden = d.inbox.length === 0; }
     return d;
   });
-  state.ready.catch(() => {});   // galatnya ditangani saat dibutuhkan (buka kunci)
-
+  state.ready.catch(() => {});   // galatnya ditangani saat dibutuhkan
   if (isDevParam(params, "revealed")) state.balanceVisible = true;
   if (isDevParam(params, "ujian")) state.modeUjian = true;
 

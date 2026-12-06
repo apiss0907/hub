@@ -10,7 +10,8 @@
     unauthorized: "Token ditolak — cek token di Pengaturan",
     timeout: "Backend terlalu lama menjawab",
     jaringan: "Tidak bisa menghubungi backend (cek internet)",
-    sibuk: "Backend sedang sibuk, coba lagi sebentar"
+    sibuk: "Backend sedang sibuk, coba lagi sebentar",
+    memuat: "Memuat…"
   };
   const arr = (x) => (Array.isArray(x) ? x.filter((i) => i && typeof i === "object") : []);   // buang elemen null/bukan objek
   const str = (x) => (x === null || x === undefined ? "" : String(x));

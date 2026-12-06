@@ -76,6 +76,19 @@
     return { hasil: out, stale };
   }
 
-  const api = { callBackend, loadRingkasan, SISTEM, cacheSimpan, cacheGabung, cacheBaca, CACHE_KEY };
+  // Tampilan instan saat startup: isi terakhir yang tersimpan (tanpa saldo). null kalau belum ada cache sama sekali.
+  function cacheInstan(storage, conn) {
+    const c = cacheBaca(storage); let ada = false;
+    const hasil = {};
+    Object.keys(SISTEM).forEach((id) => {
+      const terhubung = conn && conn[id] && conn[id].url && conn[id].token;
+      if (!terhubung) hasil[id] = { ok: false, kode: "belum_tersambung", pesan: "" };
+      else if (c[id] && c[id].data) { hasil[id] = { ok: true, data: c[id].data, waktu: c[id].t }; ada = true; }
+      else hasil[id] = { ok: false, kode: "memuat", pesan: "Memuat…" };
+    });
+    return ada ? hasil : null;
+  }
+
+  const api = { callBackend, loadRingkasan, SISTEM, cacheSimpan, cacheGabung, cacheBaca, cacheInstan, CACHE_KEY };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.HubApi = api;
 })(typeof self !== "undefined" ? self : this);
