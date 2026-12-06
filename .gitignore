@@ -6,3 +6,5 @@ config*.json
 kunci*
 node_modules/
 .DS_Store
+
+peluncur/log/

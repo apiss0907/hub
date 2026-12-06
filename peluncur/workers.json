@@ -1,0 +1,19 @@
+{
+  "catatan": "Daftar worker laptop yang dijaga peluncur. 'proses' = nama program, 'cocok' = regex baris perintah; keduanya harus cocok supaya worker yang sudah jalan tidak dobel. Tidak berisi rahasia; URL/token tetap di config masing-masing worker.",
+  "workers": [
+    {
+      "nama": "lentera",
+      "folder": "C:\\Users\\User\\Documents\\Menghasilkan\\lentera",
+      "perintah": "python worker.py",
+      "cocok": "worker\\.py",
+      "proses": "^(python|pythonw|py)\\.exe$"
+    },
+    {
+      "nama": "study",
+      "folder": "C:\\ai-study-worker\\worker",
+      "perintah": "\"C:\\Program Files\\nodejs\\node.exe\" worker.js",
+      "cocok": "ai-study-worker.*worker\\.js",
+      "proses": "^node\\.exe$"
+    }
+  ]
+}
