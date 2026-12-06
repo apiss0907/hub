@@ -25,29 +25,67 @@ Pelaku: [Lu] = Hafidz, [Gw] = Claude, [AG] = Antigravity.
 - [x] Kunci asli: WebAuthn (sidik jari HP / Windows Hello) + cadangan PIN 6 digit yang disimpan sebagai hash, bukan teks biasa
 - [x] Setting koneksi tersimpan (URL /exec + token per sistem) dan bisa dipakai bersama aplikasi lain di apiss0907.github.io
 - [x] Jadikan PWA: manifest, service worker, ikon, bisa dibuka offline
-- [ ] Buat repo publik apiss0907/hub + GitHub Pages (tanpa rahasia), tes di HP [Lu pasang di HP]
+- [ ] Buat repo publik apiss0907/hub + GitHub Pages (tanpa rahasia), tes di HP [Lu pasang di HP] → dikerjakan di langkah 3.17–3.18
 
-## Tahap 3 — Fondasi API bersama (dipakai hub DAN router LINE) [Gw]
-- [ ] Kontrak API sama untuk semua backend: aksi=status, aksi=ringkasan, aksi=line, token sama caranya
-- [ ] Tambah aksi=ringkasan di backend Dashboard (keuangan, jadwal, to-do)
-- [ ] Tambah aksi=ringkasan di AI Study Team
-- [ ] Tambah aksi=ringkasan di Lentera
-- [ ] Ganti isi loadData() dari mock-data.json ke 3 backend asli (+ cache terakhir untuk offline)
-- [ ] Beranda "Hari ini" tampil data asli (v1 selesai) [Lu tes]
+## Tahap 3 — Fondasi API bersama + data asli di Beranda  🔄 SEDANG JALAN (6 Des)
+Aturan tiap langkah: selesai = diuji (lokal atau di backend asli) lalu dicentang. Apps Script berubah → **Deploy → Manage deployments → Edit → New version**.
+Acuan bentuk data: KONTRAK_API.md.
+
+**A. Kontrak & backend (urutan: yang kodenya sudah ada dulu)**
+- [x] 3.1 Kontrak API v1 (aksi=status, ringkasan; line menyusul di Tahap 5) — dipakai AI Study & Lentera
+- [x] 3.2 AI Study: Hub.gs (commit 4a8f36e, 7 tes) [Gw/sesi lain]
+- [x] 3.3 AI Study: sudah di-deploy sebagai versi 12 (6 Des 11:22, "Hub API status ringkasan"); 9 file .gs di Apps Script identik dengan repo
+- [x] 3.4 Lentera: Hub.gs + catat waktu worker (9 tes simulasi) [Gw]
+- [x] 3.5 Lentera: Hub.gs + Code.gs ditempel & di-deploy sebagai versi 52 (6 Des 11:34, lewat Chrome; versi 51 = jalan mundur kalau perlu)
+- [x] 3.6 Dashboard: Hub.gs baru (`status`, `ringkasan` bentuk `pribadi`) + 1 baris di `doPost`; diuji 9 tes simulasi + dijalankan nyata di Apps Script (`tesHub`)
+- [x] 3.7 Dashboard: di-deploy sebagai versi 8 (6 Des 11:59, lewat Chrome; versi 7 = jalan mundur kalau perlu). Halaman Dashboard lama dicek masih memuat data
+
+**B. Sisi hub (bisa jalan paralel dengan A, diuji pakai balasan tiruan)**
+- [x] 3.8 Tahan data kosong: Beranda tidak crash kalau tugas kosong / video terbaru null (bug yang sudah dibuktikan) — diperbaiki 6 Des (Beranda + modul Lentera; diuji dengan tugas [] / latest null di localhost)
+- [x] 3.9 Adaptor di `loadData()`: panggil 3 `ringkasan` paralel (POST body string tanpa header khusus), batas waktu, pemetaan error (unauthorized / sibuk / tanpa `v` = belum di-deploy) — `hubapi.js` (`callBackend`, `loadRingkasan`; 13 tes di tests/test-hubapi.js). Belum dipanggil dari `loadData()`: itu digabung dengan pemetaan di 3.10
+- [ ] 3.10 Ubah balasan → skema tampilan (tugas, antrean Lentera, jadwal, to-do, saldo, kartu Kesehatan); status `waiting_quota` & `jedaSemua` ikut tampil
+- [ ] 3.11 `butuhKamu` tiga sistem digabung jadi satu daftar "Perlu kamu"
+- [ ] 3.12 Satu sistem gagal → yang lain tetap tampil; sistem belum diisi koneksinya → "belum tersambung" (bukan data contoh); pita "Mode demo" hanya muncul kalau semuanya demo
+- [ ] 3.13 Cache hasil terakhir untuk offline + label "terakhir diperbarui" (saldo ikut tersimpan, tidak terenkripsi — putuskan: oke / sembunyikan saldo dari cache)
+- [ ] 3.14 Tombol tes koneksi di Pengaturan memakai `aksi=status`
+- [ ] 3.15 Uji ketahanan: token salah, URL salah, backend lambat, JSON rusak, data kosong, teks aneh (cek `esc()`)
+
+**C. Sambung ke yang asli**
+- [ ] 3.16 Tes di localhost ke 3 backend asli (cek CORS, token, waktu respons) [Gw; Lu isi koneksi di hub]
+- [ ] 3.17 Buat repo publik `apiss0907/hub` + GitHub Pages (tanpa rahasia; .gitignore config*.json) [Gw siapkan, Lu push/aktifkan]
+- [ ] 3.18 Pasang di HP (Add to Home Screen), tes kunci PIN/biometrik + offline di https [Lu]
+- [ ] 3.19 Beranda "Hari ini" tampil data asli — **hub v1 selesai** [Lu tes]
 
 ## Tahap 4 — Satu peluncur worker [Gw]
-- [ ] Satu peluncur yang menyalakan worker.py (Lentera) + worker.js (AI Study) saat laptop hidup
-- [ ] Lapor status online/offline ke hub (kartu "Laptop Online" + Kesehatan sistem jadi asli)
+- [ ] 4.1 Catat cara start sekarang: `worker.py` (Lentera), `worker.js` + `start.cmd` (AI Study); pastikan tidak ada yang bentrok
+- [ ] 4.2 Satu peluncur (Task Scheduler / folder Startup) yang menyalakan keduanya saat login, restart sendiri kalau mati
+- [ ] 4.3 Hub membaca `worker.online` dari `status` (kartu "Laptop Online" + Kesehatan sistem jadi asli, bukan contoh)
+- [ ] 4.4 Uji: restart laptop, tutup worker paksa, matikan wifi → hub menampilkan status yang benar [Lu]
 
 ## Tahap 5 — v2: Kotak perintah + LINE satu channel
-- [ ] Kotak perintah benar-benar mengirim ke sistem tujuan (tambah tugas / catat uang / jadwal / to-do / ide video) [Gw]
-- [ ] Tebakan tujuan: lokal dulu; kalau ragu (<60%) tanya Gemini [Gw]
-- [ ] LINE: ambil kode Apps Script bot lama (Keuangan Line, Schedule, List) lewat Chrome [Gw, Lu izinkan]
-- [ ] LINE: buat Apps Script Router + pasang webhook channel terpilih (usul: channel AI Study Team) [Gw]
-- [ ] LINE: tambah aksi=line di tiap backend [Gw]
-- [ ] LINE: ganti token push semua backend ke channel baru (termasuk ringkasan_ dan Line.gs) [Gw]
-- [ ] LINE: Rich Menu (Keuangan · Jadwal · To-do · Tugas · Video · Ringkasan) [Gw]
-- [ ] LINE: tes satu per satu, link ulang akun kalau perlu, matikan webhook 3 channel lama [Lu + Gw]
+Prinsip: **channel/bot lama tetap hidup sampai semua tes lolos.** Pindahan dilakukan paling akhir.
+
+**A. Pintu `aksi=line` di tiap backend (teks masuk → balasan teks keluar)**
+- [ ] 5.1 Keputusan arsitektur [Lu]: kotak perintah hub kirim lewat Router (satu pintu, sama dengan LINE) atau langsung ke tiap backend?
+- [ ] 5.2 Kontrak `aksi=line` final (`pesanId` untuk dedupe, `dipahami`, `pilihan`) — revisi KONTRAK_API.md
+- [ ] 5.3 Keuangan, Schedule, List: bungkus fungsi yang sudah ada (`handleEvent` / `handleText_` / `handle_`), dedupe `pesanId`, cek userId pemilik (hari ini Schedule & List tanpa daftar izin)
+- [ ] 5.4 AI Study: `aksi=line` memakai `lineCommand_` (+ jaga rich menu & kartu hasil yang baru dibuat 6 Des)
+- [ ] 5.5 Lentera: `aksi=line` baru ("video …" → tambah tugas); Lentera belum punya LINE sama sekali
+- [ ] 5.6 Uji tiap pintu lewat curl/simulasi, bot lama tetap jalan
+
+**B. Kotak perintah di hub**
+- [ ] 5.7 Tebakan tujuan lokal (sudah ada, `predictRoute`) + "Yakin?" kalau <60%
+- [ ] 5.8 Kirim sungguhan ke sistem tujuan, tampilkan balasan, tahan dobel kirim (tombol dikunci + `pesanId`)
+- [ ] 5.9 Ragu (<60%) → tanya Gemini (opsional; lokal dulu)
+
+**C. Router LINE & pindah channel**
+- [x] 5.10 Ambil kode & pelajari 3 bot lama (Keuangan Line, Schedule, List) lewat Chrome (dibaca 6 Des, tidak ada yang diubah)
+- [ ] 5.11 Apps Script Router: webhook, cek owner, awalan kata (uang/jadwal/todo/tugas/video) + tebakan, balas cepat "Diterima" untuk proses lama
+- [ ] 5.12 Pilih channel yang dipertahankan (usul: AI Study Team) [Lu], webhook diarahkan ke Router (uji dulu di channel percobaan)
+- [ ] 5.13 Rich Menu gabungan (Keuangan · Jadwal · To-do · Tugas · Video · Ringkasan), digabung dengan menu AI Study yang sudah ada
+- [ ] 5.14 Ganti token push ke channel terpilih: Schedule (`checkReminders`), List (`ringkasan_`), AI Study (`Line.gs`); link ulang akun (`link <kode>`) kalau userId beda
+- [ ] 5.15 Tes satu per satu semua perintah dari LINE [Lu + Gw]
+- [ ] 5.16 Matikan webhook 3 channel lama + kirim pesan "Pindah ke channel X ya" [Lu]
 
 ## Tahap 6 — v3: Sistem saling nyambung (urut dari paling berguna)
 - [ ] 5. Ringkasan pagi jam 7 lengkap (kuliah, deadline, video semalam, saldo minggu ini)
