@@ -1,0 +1,25 @@
+const assert = require('assert'); const { callBackend, loadRingkasan } = require('../hubapi.js');
+const conn = { lentera:{url:'u1',token:'t'}, study:{url:'u2',token:'t'}, personal:{url:'u3',token:'t'} };
+const reply = (o, st=200) => async () => ({ ok: st<400, status: st, json: async () => { if (o===undefined) throw new Error('x'); return o; } });
+const good = (s) => ({ ok:true, v:1, sistem:s, waktu:'2026-12-06T12:00:00+08:00', data:{status:{}} });
+let p=0, f=0; const tes = async (n, fn) => { try { await fn(); console.log('  ✔ '+n); p++; } catch(e){ console.log('  ✘ '+n+'\n    '+e.message); f++; } };
+(async()=>{
+ await tes('sukses', async()=>{ const r=await callBackend(reply(good('lentera')),'lentera',conn,'ringkasan'); assert.deepStrictEqual([r.ok,!!r.data],[true,true]); });
+ await tes('kirim POST string tanpa header + token', async()=>{ let a; await callBackend(async(u,o)=>{a=[u,o];return reply(good('study'))();},'study',conn,'status');
+   assert.strictEqual(a[0],'u2'); assert.strictEqual(a[1].method,'POST'); assert.ok(!a[1].headers); assert.deepStrictEqual(JSON.parse(a[1].body),{v:1,aksi:'status',token:'t'}); });
+ await tes('koneksi kosong → belum_tersambung (tanpa fetch)', async()=>{ let n=0; const r=await callBackend(()=>{n++},'study',{study:{url:'',token:''}},'ringkasan'); assert.strictEqual(r.kode,'belum_tersambung'); assert.strictEqual(n,0); });
+ await tes('unauthorized diteruskan', async()=>{ const r=await callBackend(reply({ok:false,v:1,sistem:'study',error:{kode:'unauthorized',pesan:'Token salah'}}),'study',conn,'ringkasan'); assert.deepStrictEqual([r.ok,r.kode],[false,'unauthorized']); });
+ await tes('tanpa v → belum_deploy', async()=>{ assert.strictEqual((await callBackend(reply({error:'unauthorized'}),'personal',conn,'ringkasan')).kode,'belum_deploy'); });
+ await tes('JSON rusak → tidak_valid', async()=>{ assert.strictEqual((await callBackend(reply(undefined),'study',conn,'ringkasan')).kode,'tidak_valid'); });
+ await tes('sistem salah (URL tertukar) → tidak_valid', async()=>{ assert.strictEqual((await callBackend(reply(good('study')),'lentera',conn,'ringkasan')).kode,'tidak_valid'); });
+ await tes('data null / ok tak jelas → tidak_valid', async()=>{ assert.strictEqual((await callBackend(reply({ok:true,v:1,sistem:'study',data:null}),'study',conn,'ringkasan')).kode,'tidak_valid'); });
+ await tes('HTTP 500 → http', async()=>{ assert.strictEqual((await callBackend(reply({}, 500),'study',conn,'ringkasan')).kode,'http'); });
+ await tes('jaringan putus → jaringan', async()=>{ assert.strictEqual((await callBackend(async()=>{throw new TypeError('Failed to fetch')},'study',conn,'ringkasan')).kode,'jaringan'); });
+ await tes('lambat → timeout', async()=>{ const slow=(u,o)=>new Promise((_,rej)=>o.signal.addEventListener('abort',()=>{const e=new Error('a');e.name='AbortError';rej(e);}));
+   assert.strictEqual((await callBackend(slow,'study',conn,'ringkasan',{timeoutMs:30})).kode,'timeout'); });
+ await tes('paralel: satu gagal, dua lainnya tetap ok', async()=>{ const f2=async(u)=> u==='u2'?{ok:true,status:200,json:async()=>({ok:false,v:1,sistem:'study',error:{kode:'sibuk',pesan:'x'}})}:reply(good(u==='u1'?'lentera':'pribadi'))();
+   const r=await loadRingkasan(f2,conn); assert.deepStrictEqual([r.lentera.ok,r.study.kode,r.personal.ok],[true,'sibuk',true]); });
+ await tes('paralel sungguh (tidak berurutan)', async()=>{ let jalan=0,maks=0; const f3=async(u)=>{jalan++;maks=Math.max(maks,jalan);await new Promise(r=>setTimeout(r,20));jalan--;return reply(good(u==='u1'?'lentera':u==='u2'?'study':'pribadi'))();};
+   await loadRingkasan(f3,conn); assert.strictEqual(maks,3); });
+ console.log(`\n${p} passed, ${f} failed`); process.exit(f?1:0);
+})();
