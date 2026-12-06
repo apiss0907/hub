@@ -70,8 +70,8 @@ Acuan bentuk data: KONTRAK_API.md.
 Prinsip: **channel/bot lama tetap hidup sampai semua tes lolos.** Pindahan dilakukan paling akhir.
 
 **A. Pintu `aksi=line` di tiap backend (teks masuk → balasan teks keluar)**
-- [ ] 5.1 Keputusan arsitektur [Lu]: kotak perintah hub kirim lewat Router (satu pintu, sama dengan LINE) atau langsung ke tiap backend?
-- [ ] 5.2 Kontrak `aksi=line` final (`pesanId` untuk dedupe, `dipahami`, `pilihan`) — revisi KONTRAK_API.md
+- [x] 5.1 Keputusan arsitektur [Lu]: kotak perintah hub kirim lewat Router (satu pintu, sama dengan LINE) atau langsung ke tiap backend? — DIPUTUSKAN 6 Des: lewat Router (satu pintu, sama dengan LINE). Hub butuh koneksi ke-4 (URL + token Router)
+- [ ] 5.2 Kontrak `aksi=line` final (`pesanId` untuk dedupe, `dipahami`, `pilihan`) — revisi KONTRAK_API.md — draf final di KONTRAK_API.md §4 (aksi=line backend, aksi=perintah Router, dedupe, tanpa verifikasi signature → cek userId pemilik); menunggu persetujuan Hafidz
 - [ ] 5.3 Keuangan, Schedule, List: bungkus fungsi yang sudah ada (`handleEvent` / `handleText_` / `handle_`), dedupe `pesanId`, cek userId pemilik (hari ini Schedule & List tanpa daftar izin)
 - [ ] 5.4 AI Study: `aksi=line` memakai `lineCommand_` (+ jaga rich menu & kartu hasil yang baru dibuat 6 Des)
 - [ ] 5.5 Lentera: `aksi=line` baru ("video …" → tambah tugas); Lentera belum punya LINE sama sekali

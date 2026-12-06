@@ -117,21 +117,61 @@ Hanya baca: tidak membangunkan antrean, tidak memanggil AI.
   Tambahan: `todoJumlah {aktif, terlambat, hariIni}` dan `butuhKamu` berisi to-do terlambat (maks 5). To-do dibatasi 30.
   `jadwalError` → `jadwal: null` + `status.error`. `status` hanya mengecek 3 Sheet bisa dibuka (murah). `worker: null`, `kuota: []`.
 
-## 4. `aksi=line` — teks dari router LINE (dipakai di Tahap 5)
+## 4. `aksi=line` dan Router — USULAN v1 (6 Des; keputusan 5.1: kotak perintah hub lewat Router)
+
+Satu pintu masuk untuk semua teks perintah, dari LINE maupun dari kotak perintah hub:
+
+```
+LINE webhook ──┐
+               ├─▶ Router (Apps Script baru) ──▶ backend tujuan  (aksi=line)
+Hub kotak ─────┘          │                       uang→Keuangan · jadwal→Schedule · todo→List
+perintah                  │                       tugas→AI Study · video→Lentera
+                          └─ cek pemilik, dedupe, tebak tujuan, tanya kalau ragu
+```
+
+### 4a. Backend: `aksi=line` (sama untuk kelima backend)
 
 ```json
 { "v": 1, "aksi": "line", "token": "…", "teks": "makan siang 120", "pesanId": "…", "waktu": "…" }
 ```
-
 ```json
-{ "balasan": "Tercatat: makan siang NT$ 120", "dipahami": true, "pilihan": [] }
+{ "ok": true, "v": 1, "sistem": "pribadi", "waktu": "…+08:00",
+  "data": { "balasan": "Tercatat: makan siang NT$ 120", "dipahami": true, "duplikat": false, "pilihan": [] } }
 ```
+- Backend hanya memanggil fungsi lama yang menerima teks lalu mengembalikan string (Keuangan `handleEvent`/`catatTransaksi`, Schedule `handleText_`, List `handle_`, AI Study `lineCommand_`), tanpa `reply`. Perubahan kecil, tidak menyentuh webhook lama.
+- `pesanId` wajib. Backend menyimpan id yang sudah diproses (CacheService 6 jam); id yang sama → `duplikat: true`, balasan lama, **tidak** dieksekusi lagi (uang tidak tercatat dobel).
+- `dipahami: false` → teks tidak dikenali; tidak ada yang dicatat.
+- Token: tiap backend memakai token yang sudah ada. Tiga bot Dashboard (Keuangan, Schedule, List) belum punya token → masing-masing diberi satu properti baru (`HUB_TOKEN`, ≥20 karakter). Itu rahasia baru, hanya di Script Properties Router dan backend itu.
+- Proses lama (AI Study, render Lentera): balas cepat "Diterima, lagi dikerjain"; hasilnya di-push belakangan oleh backend.
+- Foto/PDF soal ditunda (bot AI Study sekarang pun hanya teks).
 
-- Router yang memegang webhook, cek userId pemilik, dan membalas pakai replyToken. Backend cuma mengembalikan teks.
-- `dipahami: false` → router boleh tanya "maksudnya ke mana?". `pilihan`: `[{ "label": "…", "teks": "…" }]` untuk tombol.
-- `pesanId` wajib: LINE bisa mengirim ulang, backend harus mengabaikan duplikat (jangan sampai uang tercatat dua kali).
-- Proses lama: balas "Diterima, lagi dikerjain"; hasilnya di-push belakangan oleh backend.
-- Foto/PDF soal (`file: { nama, mime, base64 }`) ditunda: bot AI Study sekarang pun hanya memproses teks.
+### 4b. Router: dua jalan masuk
+
+**Dari hub** — `POST` ke URL Router (koneksi ke-4 di Pengaturan hub: URL + token Router):
+```json
+{ "v": 1, "aksi": "perintah", "token": "…", "teks": "makan siang 120", "pesanId": "…", "tujuan": "uang" }
+```
+`tujuan` opsional (`uang|jadwal|todo|tugas|video`): diisi kalau Hafidz memilih chip di hub; kosong = Router menebak. Balasan:
+```json
+{ "ok": true, "v": 1, "sistem": "router", "waktu": "…",
+  "data": { "tujuan": "uang", "balasan": "Tercatat: makan siang NT$ 120", "dipahami": true,
+            "duplikat": false, "pilihan": [ { "label": "Uang", "tujuan": "uang" }, { "label": "To-do", "tujuan": "todo" } ] } }
+```
+`pilihan` berisi tujuan alternatif kalau Router ragu (<60%); hub menampilkannya sebagai tombol, lalu kirim ulang dengan `tujuan` yang dipilih dan **`pesanId` yang sama** (Router yang mencegah dobel).
+
+**Dari LINE** — webhook (`{events:[…]}`):
+- Apps Script tidak bisa membaca header, jadi **tanda tangan `x-line-signature` tidak bisa diverifikasi**. Penggantinya: hanya pesan dari `userId` pemilik yang diproses (disimpan di Script Properties Router); yang lain diabaikan tanpa balasan.
+- Dedupe LINE: `webhookEventId` / id pesan dicatat; kiriman ulang diabaikan.
+- Router membalas LINE sendiri (`replyToken`, gratis). Push hanya untuk yang mendesak.
+
+### 4c. Cara Router menentukan tujuan (urut)
+1. `tujuan` eksplisit dari hub, atau tombol Rich Menu / pilihan terakhir.
+2. Awalan kata: `uang`, `jadwal`, `todo`, `tugas`, `video` (mis. `video kenapa langit biru`).
+3. Tebakan: angka di akhir / "rp" / "nt$" → uang; kata waktu ("besok jam 3") → jadwal; "deadline", mapel → tugas; "video", "rajar" → video; selain itu todo.
+4. Skor <60% → `dipahami: true` tapi `pilihan` terisi, belum dieksekusi (tidak ada yang tercatat sebelum dipilih).
+
+### 4d. Urutan kerja Tahap 5
+Router + simulasi dulu (tanpa menyentuh backend) → `aksi=line` per backend satu per satu dengan bot lama tetap hidup → kotak perintah hub → LINE satu channel (webhook diarahkan ke Router paling akhir).
 
 Temuan dari kode 3 bot lama (dibaca 6 Des, tidak ada yang diubah):
 - Ketiganya sudah punya fungsi yang menerima teks lalu menghasilkan string balasan: Keuangan = blok `jawab` di
