@@ -425,7 +425,8 @@ function renderDailySpendingBox(k) {
   const lines = [];
   if (twd > 0) lines.push(`<div class="hero-spent-line">NT$ ${fmtNumber(twd)}</div>`);
   if (idr > 0) lines.push(`<div class="hero-spent-line">Rp ${fmtNumber(idr)}</div>`);
-  if (lines.length === 0) lines.push(`<div class="hero-spent-line">NT$ 0</div>`);
+  if (k.spent_today_twd === null && k.spent_today_idr === null) lines.push(`<div class="hero-spent-line">—</div>`);   // belum diketahui (offline / belum tersambung)
+  else if (lines.length === 0) lines.push(`<div class="hero-spent-line">NT$ 0</div>`);
   return `
     <div class="hero-spent-box" aria-label="Pengeluaran hari ini">
       <div class="hero-spent-kicker">Keluar hari ini</div>

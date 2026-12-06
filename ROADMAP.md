@@ -57,8 +57,8 @@ Acuan bentuk data: KONTRAK_API.md.
 - [x] 3.17 Buat repo publik `apiss0907/hub` + GitHub Pages (tanpa rahasia; .gitignore config*.json) [Gw siapkan, Lu push/aktifkan]
   - [x] Disiapkan 6 Des: pindai rahasia di semua file terlacak (0 temuan), `.nojekyll` ada, jalur relatif, README diperbarui
   - [x] Repo `apiss0907/hub` dibuat, `main` di-push, Pages aktif (6 Des): https://apiss0907.github.io/hub/ — 11 file terlayani 200, isi sama dengan commit, service worker terdaftar, tanpa error konsol
-- [ ] 3.18 Pasang di HP (Add to Home Screen), tes kunci PIN/biometrik + offline di https [Lu]
-- [ ] 3.19 Beranda "Hari ini" tampil data asli — **hub v1 selesai** [Lu tes]
+- [x] 3.18 Pasang di HP (Add to Home Screen), tes kunci PIN/biometrik + offline di https [Lu] — dites Hafidz di HP 6 Des: kunci saldo, offline (banner + saldo "—")
+- [x] 3.19 Beranda "Hari ini" tampil data asli — **hub v1 selesai** [Lu tes] — **hub v1 selesai** (6 Des)
 
 ## Tahap 4 — Satu peluncur worker [Gw]
 - [ ] 4.1 Catat cara start sekarang: `worker.py` (Lentera), `worker.js` + `start.cmd` (AI Study); pastikan tidak ada yang bentrok

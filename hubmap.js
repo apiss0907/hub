@@ -39,7 +39,7 @@
 
     const out = {
       today: { date: tanggalTw(now), classes: [], todos: [] },
-      tugas: [], lentera: { queue: [], latest: null, jedaSemua: false }, keuangan: { saldo_twd: null, saldo_idr: null, spent_today_twd: 0, spent_today_idr: 0, locked: true },
+      tugas: [], lentera: { queue: [], latest: null, jedaSemua: false }, keuangan: { saldo_twd: null, saldo_idr: null, spent_today_twd: null, spent_today_idr: null, locked: true },
       jadwal: [], inbox: [], system: { worker_online: false, worker_last_seen: "—", backends: [], quota: [] },
       sistem: {}   // per sistem: 'ok' | 'belum_tersambung' | 'error' (+ pesan)
     };

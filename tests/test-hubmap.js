@@ -44,7 +44,7 @@ tes('status.error dari backend → tidak ok walau panggilan sukses (mis. jadwal 
   const P2 = ok({ status: st({error:'jadwal: Sheet hilang'}), keuangan:null, jadwal:null, todo:[], butuhKamu:[] });
   const d = mapRingkasan({lentera:L,study:S,personal:P2},NOW);
   assert.deepStrictEqual([d.system.backends[2].ok,d.system.backends[2].last_error],[false,'jadwal: Sheet hilang']);
-  assert.deepStrictEqual([d.keuangan.saldo_twd,d.today.classes.length],[null,0]);
+  assert.deepStrictEqual([d.keuangan.saldo_twd,d.keuangan.spent_today_twd,d.today.classes.length],[null,null,0]);
 });
 tes('semua gagal / input kosong / bentuk aneh → tidak crash', () => {
   [undefined,{},{lentera:gagal('timeout'),study:gagal('jaringan'),personal:gagal('belum_deploy')},
