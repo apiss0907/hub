@@ -375,6 +375,25 @@ function renderDailySpendingBox(k) {
     </div>`;
 }
 
+// Catatan untuk sistem yang tidak tersedia (belum tersambung / gagal); null kalau aman atau mode data contoh.
+function sysNote(id) {
+  const s = state.data && state.data.sistem && state.data.sistem[id];
+  return s && s.state !== "ok" ? s.pesan || "Tidak tersedia" : null;
+}
+function safeHref(u) {
+  return /^https:\/\//i.test(String(u || "")) ? String(u) : "";
+}
+
+function renderSistemBanner() {
+  const d = state.data;
+  if (!d.live) return "";
+  const nama = { lentera: "Lentera", study: "AI Study Team", personal: "Dashboard" };
+  const baris = Object.keys(nama).filter((id) => sysNote(id)).map((id) => `<div><strong>${esc(nama[id])}</strong>: ${esc(sysNote(id))}</div>`);
+  return baris.length
+    ? `<section class="sticker card" role="status" aria-label="Sistem bermasalah" style="margin-bottom:12px;"><div class="card-meta" style="color:var(--tomato-text); font-weight:700;">${baris.join("")}</div></section>`
+    : "";
+}
+
 function renderBeranda() {
   const d = state.data;
   const container = document.getElementById("view-beranda");
@@ -433,6 +452,8 @@ function renderBeranda() {
       </button>
       <button id="top-cmd-open-btn" class="btn-pill btn-tomato pressable" type="button">Perintah</button>
     </div>
+
+    ${renderSistemBanner()}
 
     <div class="beranda-grid">
       <div class="beranda-col">
@@ -500,6 +521,7 @@ function renderBeranda() {
               ${d.today.classes.length} kelas &rarr;
             </button>
           </div>
+          ${sysNote("personal") ? `<div class="card-meta" style="margin-bottom:6px;">Dashboard: ${esc(sysNote("personal"))}</div>` : ""}
           <div class="class-list">
             ${d.today.classes
               .map(
@@ -549,7 +571,7 @@ function renderBeranda() {
           <div class="prog-track">
             <div class="prog-fill fill-cobalt" style="width:${pct(activeTugas.progress)}%;"></div>
           </div>`
-              : `<div class="card-meta">Tidak ada tugas aktif.</div>`
+              : `<div class="card-meta">${esc(sysNote("study") || "Tidak ada tugas aktif.")}</div>`
           }
           <div style="margin-top:10px; display:flex; justify-content:flex-end;">
             <button class="btn-pill btn-cream pressable" data-go="tugas" type="button" style="min-height:38px; font-size:11.5px;">Buka modul Tugas &rarr;</button>
@@ -575,7 +597,7 @@ function renderBeranda() {
             <div class="prog-track">
               <div class="prog-fill fill-tomato" style="width:${pct(lenteraLead.progress)}%;"></div>
             </div>`
-              : `<div class="card-meta">${d.lentera.jedaSemua ? "Semua kerja Lentera sedang dijeda." : "Tidak ada antrean video saat ini."}</div>`
+              : `<div class="card-meta">${esc(sysNote("lentera") || (d.lentera.jedaSemua ? "Semua kerja Lentera sedang dijeda." : "Tidak ada antrean video saat ini."))}</div>`
           }
           <div class="latest-box">
             <div class="thumb-mini" aria-hidden="true">${SVG.play}</div>
@@ -621,7 +643,10 @@ function renderInbox() {
           : d.inbox
               .map((item, idx) => {
                 const isStudy = item.source.toLowerCase().includes("study");
-                const chipCls = isStudy ? "chip-tugas" : "chip-lentera";
+                const chipCls = isStudy ? "chip-tugas" : item.sys === "personal" ? "chip-jadwal" : "chip-lentera";
+                const btnCls = isStudy ? "btn-cobalt" : "btn-tomato";
+                // Data asli: tombol membuka aplikasinya (backend belum punya aksi selesaikan). Data contoh: tandai beres lokal.
+                const href = d.live ? safeHref(item.url) || MODULE_URLS[item.modul] || "" : "";
                 return `
                   <article class="sticker card">
                     <div class="card-head">
@@ -630,10 +655,12 @@ function renderInbox() {
                     </div>
                     <p style="font-weight:700; font-size:0.95rem; margin-bottom:12px;">${esc(item.text)}</p>
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                      <button class="btn-pill ${isStudy ? "btn-cobalt" : "btn-tomato"} pressable" data-resolve-inbox="${idx}" type="button">
-                        ${esc(item.action)}
-                      </button>
-                      <button class="btn-pill btn-cream pressable" data-resolve-inbox="${idx}" type="button">Tandai beres</button>
+                      ${
+                        d.live
+                          ? `<a class="btn-pill ${btnCls} pressable" href="${esc(href)}" target="_blank" rel="noopener" style="text-decoration:none;">${esc(item.action)} ${SVG.external}</a>`
+                          : `<button class="btn-pill ${btnCls} pressable" data-resolve-inbox="${idx}" type="button">${esc(item.action)}</button>
+                      <button class="btn-pill btn-cream pressable" data-resolve-inbox="${idx}" type="button">Tandai beres</button>`
+                      }
                     </div>
                   </article>`;
               })

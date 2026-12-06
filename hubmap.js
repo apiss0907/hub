@@ -72,7 +72,9 @@
 
     // ---- Butuh kamu (digabung) ----
     const sumber = [["study", S, "AI Study Team"], ["lentera", L, "Lentera"], ["personal", P, "Dashboard"]];
-    sumber.forEach(([, d, label]) => arr(d && d.butuhKamu).forEach((b) => out.inbox.push({ source: label, text: str(b.teks), action: str(b.aksi || "Buka"), url: b.url || null })));
+    const MODUL = { study: "tugas", lentera: "lentera", personal: "keuangan" };   // kunci MODULE_URLS di app.js
+    sumber.forEach(([id, d, label]) => arr(d && d.butuhKamu).forEach((b) =>
+      out.inbox.push({ source: label, sys: id, modul: MODUL[id], text: str(b.teks), action: str(b.aksi || "Buka"), url: b.url || null })));
 
     // ---- Kesehatan ----
     let workerTerakhir = 0;
