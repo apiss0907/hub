@@ -145,6 +145,24 @@ const LOCK_TEXT = {
   "change-old": "Masukkan PIN lama dulu."
 };
 
+// Tombol Kembali dibuat dari sini kalau index.html di cache perangkat masih versi lama
+function ensureBackButton() {
+  let back = document.getElementById("btn-lock-back");
+  if (back) return back;
+  const card = document.querySelector("#screen-lock .lock-card");
+  if (!card) return null;
+  back = document.createElement("button");
+  back.id = "btn-lock-back";
+  back.type = "button";
+  back.className = "btn-pill btn-cream pressable";
+  back.style.cssText = "align-self:flex-start; min-height:38px; font-size:12px;";
+  back.innerHTML = `${SVG.arrowLeft} Kembali`;
+  back.hidden = true;
+  card.insertBefore(back, card.firstChild);
+  back.addEventListener("click", () => document.getElementById("btn-cancel-change").click());
+  return back;
+}
+
 function updateLockText() {
   const sub = document.getElementById("lock-pin-sub");
   if (sub) sub.textContent = LOCK_TEXT[state.lockStep] || LOCK_TEXT.pin;
@@ -155,7 +173,7 @@ function updateLockText() {
     cancel.hidden = !(state.changingPin || state.gate);
     cancel.textContent = state.gate ? "Batal, saldo tetap tersembunyi" : "Batal ganti PIN";
   }
-  const back = document.getElementById("btn-lock-back");
+  const back = ensureBackButton();
   if (back) back.hidden = !(state.changingPin || state.gate);
   const bioSub = document.querySelector("#lock-bio-pane .lock-sub");
   if (bioSub) bioSub.textContent = "Buka saldo dengan biometrik. Jadwal, tugas, dan antrean tidak perlu dikunci.";
@@ -1510,7 +1528,7 @@ document.getElementById("btn-cancel-change").addEventListener("click", () => {
   navigateTo("pengaturan");
 });
 
-document.getElementById("btn-lock-back").addEventListener("click", () => document.getElementById("btn-cancel-change").click());
+{ const b = document.getElementById("btn-lock-back"); if (b) b.addEventListener("click", () => document.getElementById("btn-cancel-change").click()); }
 document.getElementById("btn-use-pin").addEventListener("click", () => { state.lockStep = "pin"; setLockMode("pin"); });
 document.getElementById("btn-use-bio").addEventListener("click", () => setLockMode("bio"));
 document.getElementById("pin-pad").addEventListener("click", (e) => {
