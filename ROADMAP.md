@@ -85,6 +85,8 @@ Prinsip: **channel/bot lama tetap hidup sampai semua tes lolos.** Pindahan dilak
 **C. Router LINE & pindah channel**
 - [x] 5.10 Ambil kode & pelajari 3 bot lama (Keuangan Line, Schedule, List) lewat Chrome (dibaca 6 Des, tidak ada yang diubah)
 - [ ] 5.11 Apps Script Router: webhook, cek owner, awalan kata (uang/jadwal/todo/tugas/video) + tebakan, balas cepat "Diterima" untuk proses lama
+  - [x] Kode `router/Router.gs` + 15 tes simulasi (uji mutasi: tes benar-benar menjaga ambang ragu, dedupe, cek pemilik, dedupe LINE) — 6 Des
+  - [ ] Deploy ke Apps Script baru + isi Script Properties [Lu/Gw] — menunggu backend punya `aksi=line`
 - [ ] 5.12 Pilih channel yang dipertahankan (usul: AI Study Team) [Lu], webhook diarahkan ke Router (uji dulu di channel percobaan)
 - [ ] 5.13 Rich Menu gabungan (Keuangan · Jadwal · To-do · Tugas · Video · Ringkasan), digabung dengan menu AI Study yang sudah ada
 - [ ] 5.14 Ganti token push ke channel terpilih: Schedule (`checkReminders`), List (`ringkasan_`), AI Study (`Line.gs`); link ulang akun (`link <kode>`) kalau userId beda
