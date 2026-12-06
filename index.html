@@ -47,11 +47,21 @@
       color: inherit;
     }
 
+    /* Hilangkan kilat biru bawaan browser HP saat mengetuk; umpan balik tekan sudah ada di gaya .pressable */
+    html, body, button, a, input, textarea, [role="button"] {
+      -webkit-tap-highlight-color: transparent;
+    }
+
     button {
       cursor: pointer;
       background: none;
       border: none;
       touch-action: manipulation;
+    }
+
+    button, a, .pressable {
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     :focus-visible {
