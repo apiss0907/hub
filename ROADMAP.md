@@ -46,7 +46,7 @@ Acuan bentuk data: KONTRAK_API.md.
 - [x] 3.10 Ubah balasan → skema tampilan (tugas, antrean Lentera, jadwal, to-do, saldo, kartu Kesehatan); status `waiting_quota` & `jedaSemua` ikut tampil — `hubmap.js` (6 tes) + `loadData()` kini memakai data asli kalau ada koneksi tersimpan, data contoh kalau belum ada; diuji di localhost dengan backend tiruan. Belum diuji ke backend asli (3.16)
 - [x] 3.11 `butuhKamu` tiga sistem digabung jadi satu daftar "Perlu kamu" — digabung di `hubmap.js`; Inbox data asli: tombol membuka aplikasinya (link hanya https), tanpa "Tandai beres" karena backend belum punya aksi selesaikan
 - [x] 3.12 Satu sistem gagal → yang lain tetap tampil; sistem belum diisi koneksinya → "belum tersambung" (bukan data contoh); pita "Mode demo" hanya muncul kalau semuanya demo — banner di Beranda + catatan per kartu ("Belum tersambung" / "Token ditolak"…); pita demo hanya pada data contoh; diuji dengan 1 sistem belum tersambung + 1 token salah
-- [ ] 3.13 Cache hasil terakhir untuk offline + label "terakhir diperbarui" (saldo ikut tersimpan, tidak terenkripsi — putuskan: oke / sembunyikan saldo dari cache)
+- [x] 3.13 Cache hasil terakhir untuk offline + label "terakhir diperbarui" — DIPUTUSKAN 6 Des: saldo & pengeluaran tidak disimpan di perangkat (tampil "—" saat offline). Cache per sistem (`mercusuar.cache`), hanya dipakai kalau gagal karena jaringan/timeout/HTTP (bukan token salah). 14 tes + diuji simulasi offline di localhost
 - [ ] 3.14 Tombol tes koneksi di Pengaturan memakai `aksi=status`
 - [ ] 3.15 Uji ketahanan: token salah, URL salah, backend lambat, JSON rusak, data kosong, teks aneh (cek `esc()`)
 

@@ -45,6 +45,37 @@
     return out;
   }
 
-  const api = { callBackend, loadRingkasan, SISTEM };
+  // ---- Cache offline (3.13) ----
+  // Keputusan 6 Des: saldo/pengeluaran TIDAK ikut tersimpan di perangkat (hanya tampil saat online).
+  const CACHE_KEY = "mercusuar.cache";
+  const OFFLINE = ["jaringan", "timeout", "http"];
+  function bersihkan(id, data) {
+    const d = Object.assign({}, data);
+    if (id === "personal") d.keuangan = null;
+    return d;
+  }
+  function cacheBaca(storage) {
+    try { const c = JSON.parse(storage.getItem(CACHE_KEY) || "null"); return c && typeof c === "object" ? c : {}; } catch (e) { return {}; }
+  }
+  function cacheSimpan(storage, hasil, nowIso) {
+    const c = cacheBaca(storage);
+    Object.keys(SISTEM).forEach((id) => {
+      if (hasil[id] && hasil[id].ok) c[id] = { t: nowIso, data: bersihkan(id, hasil[id].data) };
+    });
+    try { storage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) { /* penyimpanan penuh / dimatikan: abaikan */ }
+  }
+  // Sistem yang gagal karena jaringan diganti isi terakhir yang tersimpan; stale[id] = waktu simpan.
+  function cacheGabung(storage, hasil) {
+    const c = cacheBaca(storage), out = Object.assign({}, hasil), stale = {};
+    Object.keys(SISTEM).forEach((id) => {
+      const r = hasil[id];
+      if (r && !r.ok && OFFLINE.includes(r.kode) && c[id] && c[id].data) {
+        out[id] = { ok: true, data: c[id].data, waktu: c[id].t }; stale[id] = c[id].t;
+      }
+    });
+    return { hasil: out, stale };
+  }
+
+  const api = { callBackend, loadRingkasan, SISTEM, cacheSimpan, cacheGabung, cacheBaca, CACHE_KEY };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.HubApi = api;
 })(typeof self !== "undefined" ? self : this);

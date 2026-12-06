@@ -44,9 +44,12 @@ async function loadData() {
   // Ada koneksi tersimpan → data asli dari 3 backend (paralel); belum ada sama sekali → data contoh.
   const conn = Sec.getConn();
   if (Object.values(conn).some((c) => c.url && c.token)) {
-    const hasil = await HubApi.loadRingkasan((u, o) => fetch(u, o), conn);
+    const segar = await HubApi.loadRingkasan((u, o) => fetch(u, o), conn);
+    HubApi.cacheSimpan(localStorage, segar, new Date().toISOString());          // hanya yang sukses; saldo tidak disimpan
+    const { hasil, stale } = HubApi.cacheGabung(localStorage, segar);           // yang gagal karena jaringan → isi terakhir
     const data = HubMap.mapRingkasan(hasil, new Date());
     data.live = true;
+    data.stale = stale;
     return data;
   }
   const res = await fetch("./mock-data.json", { cache: "no-store" });
@@ -388,7 +391,10 @@ function renderSistemBanner() {
   const d = state.data;
   if (!d.live) return "";
   const nama = { lentera: "Lentera", study: "AI Study Team", personal: "Dashboard" };
-  const baris = Object.keys(nama).filter((id) => sysNote(id)).map((id) => `<div><strong>${esc(nama[id])}</strong>: ${esc(sysNote(id))}</div>`);
+  const baris = Object.keys(nama).filter((id) => sysNote(id) || (d.stale && d.stale[id])).map((id) => {
+    const teks = sysNote(id) || `Offline — data terakhir diperbarui ${HubMap.relatif(d.stale[id], new Date())}` + (id === "personal" ? " (saldo disembunyikan)" : "");
+    return `<div><strong>${esc(nama[id])}</strong>: ${esc(teks)}</div>`;
+  });
   return baris.length
     ? `<section class="sticker card" role="status" aria-label="Sistem bermasalah" style="margin-bottom:12px;"><div class="card-meta" style="color:var(--tomato-text); font-weight:700;">${baris.join("")}</div></section>`
     : "";

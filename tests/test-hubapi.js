@@ -21,5 +21,14 @@ let p=0, f=0; const tes = async (n, fn) => { try { await fn(); console.log('  âœ
    const r=await loadRingkasan(f2,conn); assert.deepStrictEqual([r.lentera.ok,r.study.kode,r.personal.ok],[true,'sibuk',true]); });
  await tes('paralel sungguh (tidak berurutan)', async()=>{ let jalan=0,maks=0; const f3=async(u)=>{jalan++;maks=Math.max(maks,jalan);await new Promise(r=>setTimeout(r,20));jalan--;return reply(good(u==='u1'?'lentera':u==='u2'?'study':'pribadi'))();};
    await loadRingkasan(f3,conn); assert.strictEqual(maks,3); });
+ await tes('cache: simpan hanya yang sukses, saldo dibuang; offline â†’ isi terakhir + stale', async()=>{
+  const { cacheSimpan, cacheGabung } = require('../hubapi.js'); const mem={}; const st={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=v;}};
+  cacheSimpan(st,{lentera:{ok:true,data:{antrean:[1]}},study:{ok:false,kode:'jaringan'},personal:{ok:true,data:{keuangan:{saldo:{TWD:9}},todo:[1,2]}}},'2026-12-06T10:00:00Z');
+  assert.ok(!mem['mercusuar.cache'].includes('saldo') && !mem['mercusuar.cache'].includes('TWD'));
+  const g=cacheGabung(st,{lentera:{ok:false,kode:'timeout'},study:{ok:false,kode:'jaringan'},personal:{ok:false,kode:'unauthorized'}});
+  assert.deepStrictEqual(Object.keys(g.stale),['lentera']);
+  assert.deepStrictEqual([g.hasil.lentera.ok,g.hasil.study.ok,g.hasil.personal.ok],[true,false,false]);
+  const g2=cacheGabung(st,{personal:{ok:false,kode:'jaringan'}}); assert.strictEqual(g2.hasil.personal.data.keuangan,null); assert.deepStrictEqual(g2.hasil.personal.data.todo,[1,2]);
+ });
  console.log(`\n${p} passed, ${f} failed`); process.exit(f?1:0);
 })();
