@@ -50,4 +50,13 @@ tes('semua gagal / input kosong / bentuk aneh → tidak crash', () => {
   [undefined,{},{lentera:gagal('timeout'),study:gagal('jaringan'),personal:gagal('belum_deploy')},
    {lentera:ok({}),study:ok({tugas:null,butuhKamu:'x'}),personal:ok({jadwal:'a',todo:5})}].forEach((x)=>{ const d=mapRingkasan(x,NOW); assert.ok(Array.isArray(d.tugas)&&Array.isArray(d.inbox)&&d.system.backends.length===3); });
 });
+tes('elemen daftar null / bukan objek / tipe aneh → dibuang, tidak crash', () => {
+  const k = { lentera:ok({}), study:ok({}), personal:ok({}) };
+  const c = { study:{tugas:[null,'x',5,{id:null,judul:undefined,progres:'abc',qc:'zz',deadline:'bukan tanggal'}],butuhKamu:[null,{}]},
+    lentera:{antrean:[null,{progres:Infinity,tahap:null}],terbaru:'x',butuhKamu:[0]},
+    personal:{jadwal:[null,{mulai:5}],todo:[null,{judul:null}],keuangan:{saldo:'abc',keluarHariIni:null},butuhKamu:[null]} };
+  Object.keys(c).forEach((id) => { const d = mapRingkasan(Object.assign({}, k, { [id]: ok(c[id]) }), NOW); assert.ok(d.system.backends.length === 3); });
+  const d = mapRingkasan(Object.assign({}, k, { study: ok(c.study) }), NOW);
+  assert.deepStrictEqual([d.tugas.length, d.tugas[0].progress, d.tugas[0].qc, d.inbox.length], [1, 0, 'Belum', 1]);
+});
 console.log(`\n${p} passed, ${f} failed`); process.exit(f?1:0);

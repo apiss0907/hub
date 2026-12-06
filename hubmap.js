@@ -12,7 +12,7 @@
     jaringan: "Tidak bisa menghubungi backend (cek internet)",
     sibuk: "Backend sedang sibuk, coba lagi sebentar"
   };
-  const arr = (x) => (Array.isArray(x) ? x : []);
+  const arr = (x) => (Array.isArray(x) ? x.filter((i) => i && typeof i === "object") : []);   // buang elemen null/bukan objek
   const str = (x) => (x === null || x === undefined ? "" : String(x));
   const ang = (x) => { if (x === null || x === undefined || x === "") return null; const v = Number(x); return Number.isFinite(v) ? v : null; };
 

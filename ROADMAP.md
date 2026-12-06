@@ -48,7 +48,7 @@ Acuan bentuk data: KONTRAK_API.md.
 - [x] 3.12 Satu sistem gagal → yang lain tetap tampil; sistem belum diisi koneksinya → "belum tersambung" (bukan data contoh); pita "Mode demo" hanya muncul kalau semuanya demo — banner di Beranda + catatan per kartu ("Belum tersambung" / "Token ditolak"…); pita demo hanya pada data contoh; diuji dengan 1 sistem belum tersambung + 1 token salah
 - [x] 3.13 Cache hasil terakhir untuk offline + label "terakhir diperbarui" — DIPUTUSKAN 6 Des: saldo & pengeluaran tidak disimpan di perangkat (tampil "—" saat offline). Cache per sistem (`mercusuar.cache`), hanya dipakai kalau gagal karena jaringan/timeout/HTTP (bukan token salah). 14 tes + diuji simulasi offline di localhost
 - [x] 3.14 Tombol "Tes koneksi" di Pengaturan memakai `aksi=status`, menguji isi kolom yang tampil (belum perlu disimpan); menampilkan lancar/masalah, laptop online, waktu respons. Diuji ke 3 backend asli + skenario token salah / belum diisi
-- [ ] 3.15 Uji ketahanan: token salah, URL salah, backend lambat, JSON rusak, data kosong, teks aneh (cek `esc()`)
+- [x] 3.15 Uji ketahanan: token salah, URL salah, lambat, JSON rusak, data kosong, elemen daftar null/tipe aneh (dibuang), payload XSS di setiap field di semua tampilan (0 yang tereksekusi). Perbaikan: layar kunci tampil langsung, data dimuat di latar belakang (backend dingin bisa 7 dtk). 22 tes otomatis
 
 **C. Sambung ke yang asli**
 - [x] 3.16 Tes di localhost ke 3 backend asli (cek CORS, token, waktu respons) [Gw; Lu isi koneksi di hub] — dites 6 Des dari localhost: 3 backend membalas ok tanpa masalah CORS (Lentera 2,3 dtk, AI Study 3,3 dtk, Dashboard 6,2 dtk; paralel total 2,9 dtk); semua tampilan render tanpa error. Dashboard paling lambat

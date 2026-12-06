@@ -277,8 +277,17 @@ function startChangePin() {
   setLockMode("pin");
 }
 
-function setUnlocked(unlocked) {
+function tampilkanGagalMuat(err) {
+  document.body.innerHTML = `<div style="padding:24px; font-family:sans-serif;"><h1>Gagal memuat data</h1><p>${esc(err.message)}</p></div>`;
+}
+
+async function setUnlocked(unlocked) {
   if (!unlocked) { showLockScreen(); return; }
+  if (!state.data) {
+    // Data masih dimuat di latar belakang (backend bisa lambat): layar kunci tidak perlu menunggu
+    showToast("Memuat data…");
+    try { await state.ready; } catch (err) { tampilkanGagalMuat(err); return; }
+  }
   state.unlocked = true;
   document.getElementById("screen-lock").hidden = true;
   document.getElementById("app-shell").hidden = false;
@@ -1544,14 +1553,14 @@ async function init() {
   const savedTheme = params.get("theme") || localStorage.getItem("mercusuar_theme") || "light";
   applyTheme(savedTheme);
 
-  try {
-    state.data = await loadData();
-  } catch (err) {
-    document.body.innerHTML = `<div style="padding:24px; font-family:sans-serif;"><h1>Gagal memuat data</h1><p>${esc(err.message)}</p></div>`;
-    return;
-  }
+  // Muat data di latar belakang; layar kunci tampil langsung
+  state.ready = loadData().then((d) => {
+    state.data = d;
+    if (d.live) { const r = document.querySelector(".demo-ribbon"); if (r) r.remove(); }
+    return d;
+  });
+  state.ready.catch(() => {});   // galatnya ditangani saat dibutuhkan (buka kunci)
 
-  if (state.data.live) { const r = document.querySelector(".demo-ribbon"); if (r) r.remove(); }
   if (isDevParam(params, "revealed")) state.balanceVisible = true;
   if (isDevParam(params, "ujian")) state.modeUjian = true;
 
@@ -1559,6 +1568,7 @@ async function init() {
   const isDev = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
   const targetScreen = isDev ? params.get("screen") : null;
   if (targetScreen && targetScreen !== "lock") {
+    try { await state.ready; } catch (err) { tampilkanGagalMuat(err); return; }
     state.unlocked = true;
     document.getElementById("screen-lock").hidden = true;
     document.getElementById("app-shell").hidden = false;
